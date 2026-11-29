@@ -171,7 +171,6 @@ export const syncCommand = (): Command =>
       examples: [
         `${IDENTITY.command} personal sync`,
         `${IDENTITY.command} personal sync --since-time 2026-10-01 --max-messages 200`,
-        `${IDENTITY.command} personal sync --folder INBOX`,
         `${IDENTITY.command} personal sync --query 'invoice from:ann@example.com'`,
       ],
     }),

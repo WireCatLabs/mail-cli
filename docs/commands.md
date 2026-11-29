@@ -282,7 +282,7 @@ mail sync [options]
 
 **Returns:** mail sync — address, timezone, state, requests, listed, saved, already_stored, deleted, and 16 more; every field: mail commands info sync
 
-**Example:** `mail personal sync`, `mail personal sync --since-time 2026-10-01 --max-messages 200`, `mail personal sync --folder INBOX`, `mail personal sync --query 'invoice from:ann@example.com'`
+**Example:** `mail personal sync`, `mail personal sync --since-time 2026-10-01 --max-messages 200`, `mail personal sync --query 'invoice from:ann@example.com'`
 
 ## `mail rules`
 
