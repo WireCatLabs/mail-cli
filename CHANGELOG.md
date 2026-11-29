@@ -2,6 +2,17 @@
 
 Notable changes to `@wirecat/mail-cli`. One section per version, newest first.
 
+## 0.40.0 — 29.11.2026
+
+### Fixed
+
+- **An AI agent's MCP search of mail commands answers shorter.** Built on @wirecat/cli-core 3.2.0 (was 3.0.0).
+  `mail_tools_search` gives at most 5 matches with the arguments of the first 2, and says a command's availability
+  only when it is refused or asks first. A read of messages and threads over MCP leaves out empty fields. The command
+  line, `--json` and `--full` answer as before.
+- **`inbox` names `wcat models ai set` when no AI model is chosen.** It named memo, which is wcat since wcat 1.0.0.
+  The help, the README, the docs and the agent skill name wcat too.
+
 ## 0.39.0 — 28.11.2026
 
 ### Added
