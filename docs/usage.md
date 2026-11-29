@@ -176,7 +176,7 @@ is no raw source to show.
 `search messages` also asks the mail server, so mail sync has not read yet is found too: Gmail with its own search
 over All Mail, other servers with IMAP SEARCH in INBOX, Sent and Archive (or the profile's `folders`). The same query
 decides what the server finds, and nothing of it is stored. Each hit says `found_in`: `archive`, `server` or `both`.
-A `server` hit is on the server only (`ingested: false` in `--json`, "on the mail server, not stored" in the terminal)
+A `server` hit is on the server only (`found_in: "server"` in `--json`, a `· server` tag on its line in the terminal)
 and comes first; `messages show` reads it once `mail personal sync --query '<query>'` has stored it, and the answer's
 `next` gives that command. `--backend archive` keeps to the store, `--backend server` answers only what the server found, and
 `--server-time 20s` waits longer than the default: 5 seconds, 20 on Yandex, whose search of a large INBOX takes 5 to
