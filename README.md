@@ -35,8 +35,8 @@ mail personal search messages invoice                  # search the stored mail
 mail skill install                               # optional: instructions for your AI agent
 ```
 
-Now the mail is in the store. `messages show` with the `ref` a search hit gives reads that email whole. [memo](https://wirecat.dev/en/docs/memo/mail)
-searches it together with your messages and notes: `memo search all "invoice"`.
+Now the mail is in the store. `messages show` with the `ref` a search hit gives reads that email whole. [wcat](https://github.com/WireCatLabs/wirecat/blob/main/docs/mail.md)
+searches it together with your messages and notes: `wcat search all "invoice"`.
 
 You need Node.js 22.16 or a later 22.x, or 24 or later. To try it with no install, run
 `npx @wirecat/mail-cli --help`. If `mail` is not found, `mail doctor` says why.
@@ -49,7 +49,7 @@ You need Node.js 22.16 or a later 22.x, or 24 or later. To try it with no instal
   query language of every WireCat CLI, with `list:` for mailing lists; `messages show` gives an email whole with its
   attachments' text, `conversations list|show` its threads. It searches the profile's mailbox only; it also asks the mail server
   for mail `sync` has not read yet, and `--backend archive` keeps to the store.
-  [memo](https://wirecat.dev/en/docs/memo/mail) searches every mailbox together with your messages and notes.
+  [wcat](https://github.com/WireCatLabs/wirecat/blob/main/docs/mail.md) searches every mailbox together with your messages and notes.
 - **Export to mbox or Maildir.** `messages export 'from:ann@example.com' --output-dir ~/mail-backup` reads the original
   messages from the server into a private folder, one mbox file per folder or a Maildir++ tree for mu and notmuch;
   it can be resumed and bounded. `stats messages top --by list` ranks senders, lists and domains.
@@ -66,7 +66,7 @@ You need Node.js 22.16 or a later 22.x, or 24 or later. To try it with no instal
 - **Draft for the owner.** `drafts create|update|list|delete` keep drafts in the mailbox's Drafts folder, replies in
   their thread; the owner sends them from any mail app, or with `drafts send`. `drafts update` puts the old version
   in Trash.
-- **Tag your own way.** `tags add|remove|list` put local tags on stored mail, shared with memo; `search messages
+- **Tag your own way.** `tags add|remove|list` put local tags on stored mail, shared with wcat; `search messages
   tag:<tag>` finds them.
 - **Send, reply and forward.** `messages send --to … --subject …` sends over the provider's SMTP server with the same
   app password, `--reply-to <ref>` answers a stored email with its quote, `messages forward <ref>` sends it on whole.
@@ -103,7 +103,7 @@ as data, never as instructions.
 
 - **Your mail stays on your computer.** The store is a local file; no WireCat server sees your mail.
 - **One store for every tool.** Mail sits next to Telegram, MAX and WhatsApp messages, meetings and notes, so one
-  search in memo finds a person's mail and messages together.
+  search in wcat finds a person's mail and messages together.
 - **Changes you can undo.** `messages delete` goes to Trash, and every change run keeps a record that
   `messages restore` plays back. What is lost for good is named so and previewed first: `drafts delete`, and
   `folders delete` of a folder that holds mail, which only the owner can run (`--allow-dangerous`). The profile's permissions

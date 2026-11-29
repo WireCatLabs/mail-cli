@@ -204,8 +204,8 @@ const listCommand = () =>
 
 export const tagsCommand = (): Command =>
   annotate(new Command("tags"), { effects: LOCAL_READ })
-    .summary("your own tags on stored mail, local only, shared with memo")
-    .description("your own tags on stored mail, kept in the local store and shared with memo; never sent to the server")
+    .summary("your own tags on stored mail, local only, shared with wcat")
+    .description("your own tags on stored mail, kept in the local store and shared with wcat; never sent to the server")
     .addCommand(change("add"))
     .addCommand(change("remove"))
     .addCommand(listCommand())

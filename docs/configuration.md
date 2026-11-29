@@ -64,7 +64,7 @@ and others). Every WireCat CLI shares that list. `mail` ignores them.
 key. Over MCP there is no one to ask, so `ask` lets the command run: only `deny` or `readonly` stops an agent. Mail to other people is the one
 exception, described under sending. `MAIL_READ_ONLY=1` refuses every write, whatever
 the permissions say, but one: `rules add --sender` or `--list-id` with `--do envelope`, for a sender or list that has
-no rule yet, which memo's scheduled mail triage runs. It is recorded with `source: agent` (`rules list source:agent`);
+no rule yet, which wcat's scheduled mail triage runs. It is recorded with `source: agent` (`rules list source:agent`);
 a replaced rule, `--domain`, `--filter`, `--kind`, any other action and a tag stay refused, as do `rules remove`,
 `rules import` and `rules apply`.
 
