@@ -7,262 +7,262 @@ ran it · ⛔ not tested offline, with the reason and where it is checked instea
 Measured from the test run (`coverage/argv.jsonl`), not searched for — see
 [TESTING.md](TESTING.md) for how, and for the states and failures that cut across commands.
 
-**16 ✅ · 46 ⛔ · 274 ❌** — 87 commands, 249 options.
+**291 ✅ · 45 ⛔ · 0 ❌** — 87 commands, 249 options.
 
 | Command | Option | | Note |
 |---|---|---|---|
-| `commands` |  | ❌ |  |
-| `commands info` |  | ❌ |  |
+| `commands` |  | ✅ |  |
+| `commands info` |  | ✅ |  |
 | `session start` |  | ✅ |  |
 | `session start` | `--address` | ✅ |  |
-| `session start` | `--provider` | ❌ |  |
-| `session start` | `--host` | ❌ |  |
-| `session start` | `--port` | ❌ |  |
-| `session start` | `--security` | ❌ |  |
-| `session start` | `--login` | ❌ |  |
-| `session start` | `--folder` | ❌ |  |
-| `session start` | `--no-browser` | ❌ |  |
-| `session start` | `--answer-stdin` | ❌ |  |
-| `session start` | `--client-file` | ❌ |  |
-| `session start` | `--method` | ❌ |  |
-| `session start` | `--credential-storage` | ❌ |  |
-| `session status` |  | ❌ |  |
-| `session status` | `--check` | ❌ |  |
-| `session end` |  | ❌ |  |
-| `session end` | `--revoke` | ❌ |  |
-| `session list` |  | ❌ |  |
-| `account check` |  | ❌ |  |
-| `account inspect` |  | ❌ |  |
-| `account inspect` | `--since-time` | ❌ |  |
-| `account inspect` | `--limit` | ❌ |  |
-| `account inspect` | `--folder` | ❌ |  |
-| `account inspect` | `--domain-age` | ❌ |  |
-| `account remove` |  | ❌ |  |
-| `account remove` | `--keep-data` | ❌ |  |
-| `account remove` | `--delete-data` | ❌ |  |
-| `account remove` | `--dry-run` | ❌ |  |
-| `folders list` |  | ❌ |  |
-| `folders create` |  | ❌ |  |
-| `folders rename` |  | ❌ |  |
-| `folders delete` |  | ❌ |  |
-| `folders delete` | `--yes` | ❌ |  |
-| `folders delete` | `--dry-run` | ❌ |  |
-| `folders delete` | `--allow-dangerous` | ❌ |  |
+| `session start` | `--provider` | ✅ |  |
+| `session start` | `--host` | ✅ |  |
+| `session start` | `--port` | ✅ |  |
+| `session start` | `--security` | ✅ |  |
+| `session start` | `--login` | ✅ |  |
+| `session start` | `--folder` | ✅ |  |
+| `session start` | `--no-browser` | ✅ |  |
+| `session start` | `--answer-stdin` | ✅ |  |
+| `session start` | `--client-file` | ✅ |  |
+| `session start` | `--method` | ✅ |  |
+| `session start` | `--credential-storage` | ✅ |  |
+| `session status` |  | ✅ |  |
+| `session status` | `--check` | ✅ |  |
+| `session end` |  | ✅ |  |
+| `session end` | `--revoke` | ✅ |  |
+| `session list` |  | ✅ |  |
+| `account check` |  | ✅ |  |
+| `account inspect` |  | ✅ |  |
+| `account inspect` | `--since-time` | ✅ |  |
+| `account inspect` | `--limit` | ✅ |  |
+| `account inspect` | `--folder` | ✅ |  |
+| `account inspect` | `--domain-age` | ✅ |  |
+| `account remove` |  | ✅ |  |
+| `account remove` | `--keep-data` | ✅ |  |
+| `account remove` | `--delete-data` | ✅ |  |
+| `account remove` | `--dry-run` | ✅ |  |
+| `folders list` |  | ✅ |  |
+| `folders create` |  | ✅ |  |
+| `folders rename` |  | ✅ |  |
+| `folders delete` |  | ✅ |  |
+| `folders delete` | `--yes` | ✅ |  |
+| `folders delete` | `--dry-run` | ✅ |  |
+| `folders delete` | `--allow-dangerous` | ✅ |  |
 | `sync` |  | ✅ |  |
 | `sync` | `--query` | ✅ |  |
 | `sync` | `--since-time` | ✅ |  |
-| `sync` | `--max-messages` | ❌ |  |
-| `sync` | `--max-pages` | ❌ |  |
+| `sync` | `--max-messages` | ✅ |  |
+| `sync` | `--max-pages` | ✅ |  |
 | `sync` | `--folder` | ✅ |  |
-| `sync` | `--attachments` | ❌ |  |
-| `sync` | `--no-attachments` | ❌ |  |
-| `sync` | `--max-attachment-mb` | ❌ |  |
-| `sync` | `--rescan` | ❌ |  |
-| `rules list` |  | ❌ |  |
-| `rules add` |  | ❌ |  |
-| `rules add` | `--sender` | ❌ |  |
-| `rules add` | `--domain` | ❌ |  |
-| `rules add` | `--list-id` | ❌ |  |
-| `rules add` | `--filter` | ❌ |  |
-| `rules add` | `--kind` | ❌ |  |
-| `rules add` | `--do` | ❌ |  |
-| `rules add` | `--reason` | ❌ |  |
-| `rules remove` |  | ❌ |  |
-| `rules remove` | `--sender` | ❌ |  |
-| `rules remove` | `--domain` | ❌ |  |
-| `rules remove` | `--list-id` | ❌ |  |
-| `rules remove` | `--filter` | ❌ |  |
-| `rules remove` | `--kind` | ❌ |  |
-| `rules apply` |  | ❌ |  |
-| `rules apply` | `--since-time` | ❌ |  |
-| `rules apply` | `--yes` | ❌ |  |
-| `rules apply` | `--dry-run` | ❌ |  |
-| `rules apply` | `--cursor` | ❌ |  |
-| `rules export` |  | ❌ |  |
-| `rules import` |  | ❌ |  |
-| `rules import` | `--format` | ❌ |  |
-| `rules import` | `--yes` | ❌ |  |
-| `status` |  | ❌ |  |
+| `sync` | `--attachments` | ✅ |  |
+| `sync` | `--no-attachments` | ✅ |  |
+| `sync` | `--max-attachment-mb` | ✅ |  |
+| `sync` | `--rescan` | ✅ |  |
+| `rules list` |  | ✅ |  |
+| `rules add` |  | ✅ |  |
+| `rules add` | `--sender` | ✅ |  |
+| `rules add` | `--domain` | ✅ |  |
+| `rules add` | `--list-id` | ✅ |  |
+| `rules add` | `--filter` | ✅ |  |
+| `rules add` | `--kind` | ✅ |  |
+| `rules add` | `--do` | ✅ |  |
+| `rules add` | `--reason` | ✅ |  |
+| `rules remove` |  | ✅ |  |
+| `rules remove` | `--sender` | ✅ |  |
+| `rules remove` | `--domain` | ✅ |  |
+| `rules remove` | `--list-id` | ✅ |  |
+| `rules remove` | `--filter` | ✅ |  |
+| `rules remove` | `--kind` | ✅ |  |
+| `rules apply` |  | ✅ |  |
+| `rules apply` | `--since-time` | ✅ |  |
+| `rules apply` | `--yes` | ✅ |  |
+| `rules apply` | `--dry-run` | ✅ |  |
+| `rules apply` | `--cursor` | ✅ |  |
+| `rules export` |  | ✅ |  |
+| `rules import` |  | ✅ |  |
+| `rules import` | `--format` | ✅ |  |
+| `rules import` | `--yes` | ✅ |  |
+| `status` |  | ✅ |  |
 | `search messages` |  | ✅ |  |
-| `search messages` | `--limit` | ❌ |  |
-| `search messages` | `--page` | ❌ |  |
-| `search messages` | `--newest` | ❌ |  |
-| `search messages` | `--exact` | ❌ |  |
-| `search messages` | `--plain-order` | ❌ |  |
+| `search messages` | `--limit` | ✅ |  |
+| `search messages` | `--page` | ✅ |  |
+| `search messages` | `--newest` | ✅ |  |
+| `search messages` | `--exact` | ✅ |  |
+| `search messages` | `--plain-order` | ✅ |  |
 | `search messages` | `--timezone` | ✅ |  |
 | `search messages` | `--backend` | ✅ |  |
 | `search messages` | `--server-time` | ✅ |  |
-| `review` |  | ❌ |  |
-| `review` | `--unanswered` | ❌ |  |
-| `review` | `--waiting` | ❌ |  |
-| `review` | `--holder` | ❌ |  |
-| `review` | `--new` | ❌ |  |
+| `review` |  | ✅ |  |
+| `review` | `--unanswered` | ✅ |  |
+| `review` | `--waiting` | ✅ |  |
+| `review` | `--holder` | ✅ |  |
+| `review` | `--new` | ✅ |  |
 | `messages show` |  | ✅ |  |
-| `messages show` | `--before-n` | ❌ |  |
-| `messages show` | `--after-n` | ❌ |  |
-| `messages acknowledge` |  | ❌ |  |
-| `messages acknowledge` | `--holder` | ❌ |  |
-| `messages acknowledge` | `--cursor` | ❌ |  |
-| `messages reset` |  | ❌ |  |
-| `messages reset` | `--holder` | ❌ |  |
-| `messages reset` | `--since-time` | ❌ |  |
-| `messages reset` | `--last` | ❌ |  |
-| `messages reset` | `--dry-run` | ❌ |  |
-| `messages export` |  | ❌ |  |
-| `messages export` | `--format` | ❌ |  |
-| `messages export` | `--output-dir` | ❌ |  |
-| `messages export` | `--folder` | ❌ |  |
-| `messages export` | `--max-messages` | ❌ |  |
-| `messages export` | `--max-pages` | ❌ |  |
-| `messages export` | `--resume` | ❌ |  |
-| `messages export` | `--replace` | ❌ |  |
-| `messages import` |  | ❌ |  |
-| `messages import` | `--since-time` | ❌ |  |
-| `messages import` | `--max-messages` | ❌ |  |
-| `messages mark-read` |  | ❌ |  |
-| `messages mark-read` | `--filter` | ❌ |  |
-| `messages mark-read` | `--limit` | ❌ |  |
-| `messages mark-read` | `--yes` | ❌ |  |
-| `messages mark-read` | `--dry-run` | ❌ |  |
-| `messages mark-unread` |  | ❌ |  |
-| `messages mark-unread` | `--filter` | ❌ |  |
-| `messages mark-unread` | `--limit` | ❌ |  |
-| `messages mark-unread` | `--yes` | ❌ |  |
-| `messages mark-unread` | `--dry-run` | ❌ |  |
-| `messages star` |  | ❌ |  |
-| `messages star` | `--filter` | ❌ |  |
-| `messages star` | `--limit` | ❌ |  |
-| `messages star` | `--yes` | ❌ |  |
-| `messages star` | `--dry-run` | ❌ |  |
-| `messages unstar` |  | ❌ |  |
-| `messages unstar` | `--filter` | ❌ |  |
-| `messages unstar` | `--limit` | ❌ |  |
-| `messages unstar` | `--yes` | ❌ |  |
-| `messages unstar` | `--dry-run` | ❌ |  |
-| `messages update` |  | ❌ |  |
-| `messages update` | `--filter` | ❌ |  |
-| `messages update` | `--limit` | ❌ |  |
-| `messages update` | `--yes` | ❌ |  |
-| `messages update` | `--dry-run` | ❌ |  |
-| `messages update` | `--flag` | ❌ |  |
-| `messages update` | `--unflag` | ❌ |  |
-| `messages update` | `--replace` | ❌ |  |
-| `messages move` |  | ❌ |  |
-| `messages move` | `--filter` | ❌ |  |
-| `messages move` | `--limit` | ❌ |  |
-| `messages move` | `--yes` | ❌ |  |
-| `messages move` | `--dry-run` | ❌ |  |
-| `messages move` | `--folder` | ❌ |  |
-| `messages copy` |  | ❌ |  |
-| `messages copy` | `--filter` | ❌ |  |
-| `messages copy` | `--limit` | ❌ |  |
-| `messages copy` | `--yes` | ❌ |  |
-| `messages copy` | `--dry-run` | ❌ |  |
-| `messages copy` | `--folder` | ❌ |  |
-| `messages delete` |  | ❌ |  |
-| `messages delete` | `--filter` | ❌ |  |
-| `messages delete` | `--limit` | ❌ |  |
-| `messages delete` | `--yes` | ❌ |  |
-| `messages delete` | `--dry-run` | ❌ |  |
-| `messages delete` | `--rules` | ❌ |  |
-| `messages delete` | `--since-time` | ❌ |  |
-| `messages restore` |  | ❌ |  |
-| `messages restore` | `--run` | ❌ |  |
-| `messages restore` | `--write` | ❌ |  |
-| `messages restore` | `--yes` | ❌ |  |
-| `messages restore` | `--dry-run` | ❌ |  |
-| `messages send` |  | ❌ |  |
-| `messages send` | `--to` | ❌ |  |
-| `messages send` | `--cc` | ❌ |  |
-| `messages send` | `--bcc` | ❌ |  |
-| `messages send` | `--file` | ❌ |  |
-| `messages send` | `--allow-any-file` | ❌ |  |
-| `messages send` | `--operation-id` | ❌ |  |
-| `messages send` | `--yes` | ❌ |  |
-| `messages send` | `--dry-run` | ❌ |  |
-| `messages send` | `--subject` | ❌ |  |
-| `messages send` | `--reply-to` | ❌ |  |
-| `messages send` | `--reply-all` | ❌ |  |
-| `messages send` | `--html` | ❌ |  |
-| `messages forward` |  | ❌ |  |
-| `messages forward` | `--to` | ❌ |  |
-| `messages forward` | `--cc` | ❌ |  |
-| `messages forward` | `--bcc` | ❌ |  |
-| `messages forward` | `--file` | ❌ |  |
-| `messages forward` | `--allow-any-file` | ❌ |  |
-| `messages forward` | `--operation-id` | ❌ |  |
-| `messages forward` | `--yes` | ❌ |  |
-| `messages forward` | `--dry-run` | ❌ |  |
-| `messages forward` | `--subject` | ❌ |  |
-| `conversations list` |  | ❌ |  |
-| `conversations list` | `--limit` | ❌ |  |
-| `conversations list` | `--page` | ❌ |  |
-| `conversations show` |  | ❌ |  |
-| `inbox` |  | ❌ |  |
+| `messages show` | `--before-n` | ✅ |  |
+| `messages show` | `--after-n` | ✅ |  |
+| `messages acknowledge` |  | ✅ |  |
+| `messages acknowledge` | `--holder` | ✅ |  |
+| `messages acknowledge` | `--cursor` | ✅ |  |
+| `messages reset` |  | ✅ |  |
+| `messages reset` | `--holder` | ✅ |  |
+| `messages reset` | `--since-time` | ✅ |  |
+| `messages reset` | `--last` | ✅ |  |
+| `messages reset` | `--dry-run` | ✅ |  |
+| `messages export` |  | ✅ |  |
+| `messages export` | `--format` | ✅ |  |
+| `messages export` | `--output-dir` | ✅ |  |
+| `messages export` | `--folder` | ✅ |  |
+| `messages export` | `--max-messages` | ✅ |  |
+| `messages export` | `--max-pages` | ✅ |  |
+| `messages export` | `--resume` | ✅ |  |
+| `messages export` | `--replace` | ✅ |  |
+| `messages import` |  | ✅ |  |
+| `messages import` | `--since-time` | ✅ |  |
+| `messages import` | `--max-messages` | ✅ |  |
+| `messages mark-read` |  | ✅ |  |
+| `messages mark-read` | `--filter` | ✅ |  |
+| `messages mark-read` | `--limit` | ✅ |  |
+| `messages mark-read` | `--yes` | ✅ |  |
+| `messages mark-read` | `--dry-run` | ✅ |  |
+| `messages mark-unread` |  | ✅ |  |
+| `messages mark-unread` | `--filter` | ✅ |  |
+| `messages mark-unread` | `--limit` | ✅ |  |
+| `messages mark-unread` | `--yes` | ✅ |  |
+| `messages mark-unread` | `--dry-run` | ✅ |  |
+| `messages star` |  | ✅ |  |
+| `messages star` | `--filter` | ✅ |  |
+| `messages star` | `--limit` | ✅ |  |
+| `messages star` | `--yes` | ✅ |  |
+| `messages star` | `--dry-run` | ✅ |  |
+| `messages unstar` |  | ✅ |  |
+| `messages unstar` | `--filter` | ✅ |  |
+| `messages unstar` | `--limit` | ✅ |  |
+| `messages unstar` | `--yes` | ✅ |  |
+| `messages unstar` | `--dry-run` | ✅ |  |
+| `messages update` |  | ✅ |  |
+| `messages update` | `--filter` | ✅ |  |
+| `messages update` | `--limit` | ✅ |  |
+| `messages update` | `--yes` | ✅ |  |
+| `messages update` | `--dry-run` | ✅ |  |
+| `messages update` | `--flag` | ✅ |  |
+| `messages update` | `--unflag` | ✅ |  |
+| `messages update` | `--replace` | ✅ |  |
+| `messages move` |  | ✅ |  |
+| `messages move` | `--filter` | ✅ |  |
+| `messages move` | `--limit` | ✅ |  |
+| `messages move` | `--yes` | ✅ |  |
+| `messages move` | `--dry-run` | ✅ |  |
+| `messages move` | `--folder` | ✅ |  |
+| `messages copy` |  | ✅ |  |
+| `messages copy` | `--filter` | ✅ |  |
+| `messages copy` | `--limit` | ✅ |  |
+| `messages copy` | `--yes` | ✅ |  |
+| `messages copy` | `--dry-run` | ✅ |  |
+| `messages copy` | `--folder` | ✅ |  |
+| `messages delete` |  | ✅ |  |
+| `messages delete` | `--filter` | ✅ |  |
+| `messages delete` | `--limit` | ✅ |  |
+| `messages delete` | `--yes` | ✅ |  |
+| `messages delete` | `--dry-run` | ✅ |  |
+| `messages delete` | `--rules` | ✅ |  |
+| `messages delete` | `--since-time` | ✅ |  |
+| `messages restore` |  | ✅ |  |
+| `messages restore` | `--run` | ✅ |  |
+| `messages restore` | `--write` | ✅ |  |
+| `messages restore` | `--yes` | ✅ |  |
+| `messages restore` | `--dry-run` | ✅ |  |
+| `messages send` |  | ✅ |  |
+| `messages send` | `--to` | ✅ |  |
+| `messages send` | `--cc` | ✅ |  |
+| `messages send` | `--bcc` | ✅ |  |
+| `messages send` | `--file` | ✅ |  |
+| `messages send` | `--allow-any-file` | ✅ |  |
+| `messages send` | `--operation-id` | ✅ |  |
+| `messages send` | `--yes` | ✅ |  |
+| `messages send` | `--dry-run` | ✅ |  |
+| `messages send` | `--subject` | ✅ |  |
+| `messages send` | `--reply-to` | ✅ |  |
+| `messages send` | `--reply-all` | ✅ |  |
+| `messages send` | `--html` | ✅ |  |
+| `messages forward` |  | ✅ |  |
+| `messages forward` | `--to` | ✅ |  |
+| `messages forward` | `--cc` | ✅ |  |
+| `messages forward` | `--bcc` | ✅ |  |
+| `messages forward` | `--file` | ✅ |  |
+| `messages forward` | `--allow-any-file` | ✅ |  |
+| `messages forward` | `--operation-id` | ✅ |  |
+| `messages forward` | `--yes` | ✅ |  |
+| `messages forward` | `--dry-run` | ✅ |  |
+| `messages forward` | `--subject` | ✅ |  |
+| `conversations list` |  | ✅ |  |
+| `conversations list` | `--limit` | ✅ |  |
+| `conversations list` | `--page` | ✅ |  |
+| `conversations show` |  | ✅ |  |
+| `inbox` |  | ✅ |  |
 | `inbox` | `--max-messages` | ⛔ | each needs an AI model answering: cli-core src/mail/cli/inbox.test.ts drives them with a fake model; src/mail.test.ts runs mail's inbox with no model |
 | `inbox` | `--max-tokens` | ⛔ | each needs an AI model answering: cli-core src/mail/cli/inbox.test.ts drives them with a fake model; src/mail.test.ts runs mail's inbox with no model |
 | `inbox` | `--yes` | ⛔ | each needs an AI model answering: cli-core src/mail/cli/inbox.test.ts drives them with a fake model; src/mail.test.ts runs mail's inbox with no model |
-| `attachments list` |  | ❌ |  |
-| `attachments download` |  | ❌ |  |
-| `attachments download` | `--output-dir` | ❌ |  |
-| `attachments download` | `--replace` | ❌ |  |
-| `stats messages show` |  | ❌ |  |
-| `stats messages show` | `--by` | ❌ |  |
-| `stats messages show` | `--timezone` | ❌ |  |
-| `stats messages show` | `--limit` | ❌ |  |
-| `stats messages top` |  | ❌ |  |
-| `stats messages top` | `--by` | ❌ |  |
-| `stats messages top` | `--limit` | ❌ |  |
-| `drafts list` |  | ❌ |  |
-| `drafts list` | `--limit` | ❌ |  |
-| `drafts create` |  | ❌ |  |
-| `drafts create` | `--to` | ❌ |  |
-| `drafts create` | `--cc` | ❌ |  |
-| `drafts create` | `--bcc` | ❌ |  |
-| `drafts create` | `--subject` | ❌ |  |
-| `drafts create` | `--dry-run` | ❌ |  |
-| `drafts create` | `--reply-to` | ❌ |  |
-| `drafts create` | `--reply-all` | ❌ |  |
-| `drafts update` |  | ❌ |  |
-| `drafts update` | `--to` | ❌ |  |
-| `drafts update` | `--cc` | ❌ |  |
-| `drafts update` | `--bcc` | ❌ |  |
-| `drafts update` | `--subject` | ❌ |  |
-| `drafts update` | `--dry-run` | ❌ |  |
-| `drafts delete` |  | ❌ |  |
-| `drafts delete` | `--allow-dangerous` | ❌ |  |
-| `drafts delete` | `--dry-run` | ❌ |  |
-| `drafts send` |  | ❌ |  |
-| `drafts send` | `--operation-id` | ❌ |  |
-| `drafts send` | `--yes` | ❌ |  |
-| `drafts send` | `--dry-run` | ❌ |  |
-| `tags add` |  | ❌ |  |
-| `tags add` | `--message` | ❌ |  |
-| `tags add` | `--chat` | ❌ |  |
-| `tags remove` |  | ❌ |  |
-| `tags remove` | `--message` | ❌ |  |
-| `tags remove` | `--chat` | ❌ |  |
-| `tags list` |  | ❌ |  |
-| `tags list` | `--limit` | ❌ |  |
-| `doctor` |  | ❌ |  |
-| `doctor` | `--online` | ❌ |  |
+| `attachments list` |  | ✅ |  |
+| `attachments download` |  | ✅ |  |
+| `attachments download` | `--output-dir` | ✅ |  |
+| `attachments download` | `--replace` | ✅ |  |
+| `stats messages show` |  | ✅ |  |
+| `stats messages show` | `--by` | ✅ |  |
+| `stats messages show` | `--timezone` | ✅ |  |
+| `stats messages show` | `--limit` | ✅ |  |
+| `stats messages top` |  | ✅ |  |
+| `stats messages top` | `--by` | ✅ |  |
+| `stats messages top` | `--limit` | ✅ |  |
+| `drafts list` |  | ✅ |  |
+| `drafts list` | `--limit` | ✅ |  |
+| `drafts create` |  | ✅ |  |
+| `drafts create` | `--to` | ✅ |  |
+| `drafts create` | `--cc` | ✅ |  |
+| `drafts create` | `--bcc` | ✅ |  |
+| `drafts create` | `--subject` | ✅ |  |
+| `drafts create` | `--dry-run` | ✅ |  |
+| `drafts create` | `--reply-to` | ✅ |  |
+| `drafts create` | `--reply-all` | ✅ |  |
+| `drafts update` |  | ✅ |  |
+| `drafts update` | `--to` | ✅ |  |
+| `drafts update` | `--cc` | ✅ |  |
+| `drafts update` | `--bcc` | ✅ |  |
+| `drafts update` | `--subject` | ✅ |  |
+| `drafts update` | `--dry-run` | ✅ |  |
+| `drafts delete` |  | ✅ |  |
+| `drafts delete` | `--allow-dangerous` | ✅ |  |
+| `drafts delete` | `--dry-run` | ✅ |  |
+| `drafts send` |  | ✅ |  |
+| `drafts send` | `--operation-id` | ✅ |  |
+| `drafts send` | `--yes` | ✅ |  |
+| `drafts send` | `--dry-run` | ✅ |  |
+| `tags add` |  | ✅ |  |
+| `tags add` | `--message` | ✅ |  |
+| `tags add` | `--chat` | ✅ |  |
+| `tags remove` |  | ✅ |  |
+| `tags remove` | `--message` | ✅ |  |
+| `tags remove` | `--chat` | ✅ |  |
+| `tags list` |  | ✅ |  |
+| `tags list` | `--limit` | ✅ |  |
+| `doctor` |  | ✅ |  |
+| `doctor` | `--online` | ✅ |  |
 | `doctor reports show` |  | ⛔ | cli-core's appDoctorCommand; its app-mcp-command test creates and shows a report |
 | `doctor reports create` |  | ⛔ | cli-core's appDoctorCommand; its app-mcp-command test creates and shows a report |
 | `doctor reports create` | `--run` | ⛔ | cli-core's appDoctorCommand; its app-mcp-command test creates and shows a report |
 | `doctor reports create` | `--output` | ⛔ | cli-core's appDoctorCommand; its app-mcp-command test creates and shows a report |
-| `skill show` |  | ❌ |  |
-| `skill show` | `--for` | ❌ |  |
-| `skill install` |  | ❌ |  |
-| `skill install` | `--for` | ❌ |  |
-| `skill status` |  | ❌ |  |
-| `mcp serve` |  | ❌ |  |
-| `mcp serve` | `--permission` | ❌ |  |
+| `skill show` |  | ✅ |  |
+| `skill show` | `--for` | ✅ |  |
+| `skill install` |  | ✅ |  |
+| `skill install` | `--for` | ✅ |  |
+| `skill status` |  | ✅ |  |
+| `mcp serve` |  | ✅ |  |
+| `mcp serve` | `--permission` | ✅ |  |
 | `mcp serve` | `--profiles` | ⛔ | starts an HTTP server or a background process that runs until stopped; cli-core's appMcpCommand; its app-mcp-command and mcp-server-command tests drive it, and src/mcp.test.ts and src/mcp-http.test.ts run mail's own server, config, revoke and refusals |
-| `mcp serve` | `--http` | ⛔ | starts an HTTP server or a background process that runs until stopped; cli-core's appMcpCommand; its app-mcp-command and mcp-server-command tests drive it, and src/mcp.test.ts and src/mcp-http.test.ts run mail's own server, config, revoke and refusals |
+| `mcp serve` | `--http` | ✅ |  |
 | `mcp serve` | `--port` | ⛔ | starts an HTTP server or a background process that runs until stopped; cli-core's appMcpCommand; its app-mcp-command and mcp-server-command tests drive it, and src/mcp.test.ts and src/mcp-http.test.ts run mail's own server, config, revoke and refusals |
 | `mcp serve` | `--public-url` | ⛔ | starts an HTTP server or a background process that runs until stopped; cli-core's appMcpCommand; its app-mcp-command and mcp-server-command tests drive it, and src/mcp.test.ts and src/mcp-http.test.ts run mail's own server, config, revoke and refusals |
-| `mcp revoke` |  | ❌ |  |
-| `mcp revoke` | `--profiles` | ❌ |  |
+| `mcp revoke` |  | ✅ |  |
+| `mcp revoke` | `--profiles` | ✅ |  |
 | `mcp server start` |  | ⛔ | starts an HTTP server or a background process that runs until stopped; cli-core's appMcpCommand; its app-mcp-command and mcp-server-command tests drive it, and src/mcp.test.ts and src/mcp-http.test.ts run mail's own server, config, revoke and refusals |
 | `mcp server start` | `--port` | ⛔ | starts an HTTP server or a background process that runs until stopped; cli-core's appMcpCommand; its app-mcp-command and mcp-server-command tests drive it, and src/mcp.test.ts and src/mcp-http.test.ts run mail's own server, config, revoke and refusals |
 | `mcp server start` | `--public-url` | ⛔ | starts an HTTP server or a background process that runs until stopped; cli-core's appMcpCommand; its app-mcp-command and mcp-server-command tests drive it, and src/mcp.test.ts and src/mcp-http.test.ts run mail's own server, config, revoke and refusals |
@@ -270,39 +270,39 @@ Measured from the test run (`coverage/argv.jsonl`), not searched for — see
 | `mcp server start` | `--profiles` | ⛔ | starts an HTTP server or a background process that runs until stopped; cli-core's appMcpCommand; its app-mcp-command and mcp-server-command tests drive it, and src/mcp.test.ts and src/mcp-http.test.ts run mail's own server, config, revoke and refusals |
 | `mcp server stop` |  | ⛔ | starts an HTTP server or a background process that runs until stopped; cli-core's appMcpCommand; its app-mcp-command and mcp-server-command tests drive it, and src/mcp.test.ts and src/mcp-http.test.ts run mail's own server, config, revoke and refusals |
 | `mcp server stop` | `--profiles` | ⛔ | starts an HTTP server or a background process that runs until stopped; cli-core's appMcpCommand; its app-mcp-command and mcp-server-command tests drive it, and src/mcp.test.ts and src/mcp-http.test.ts run mail's own server, config, revoke and refusals |
-| `mcp server status` |  | ❌ |  |
-| `mcp server status` | `--profiles` | ❌ |  |
-| `mcp config` |  | ❌ |  |
-| `mcp config` | `--permission` | ❌ |  |
-| `mcp config` | `--profiles` | ❌ |  |
+| `mcp server status` |  | ✅ |  |
+| `mcp server status` | `--profiles` | ✅ |  |
+| `mcp config` |  | ✅ |  |
+| `mcp config` | `--permission` | ✅ |  |
+| `mcp config` | `--profiles` | ✅ |  |
 | `mcp add` |  | ⛔ | writes Codex's or Claude Code's own MCP settings; cli-core's appMcpCommand; its app-mcp-command and mcp-server-command tests drive it, and src/mcp.test.ts and src/mcp-http.test.ts run mail's own server, config, revoke and refusals |
 | `mcp add` | `--allow-writes` | ⛔ | writes Codex's or Claude Code's own MCP settings; cli-core's appMcpCommand; its app-mcp-command and mcp-server-command tests drive it, and src/mcp.test.ts and src/mcp-http.test.ts run mail's own server, config, revoke and refusals |
 | `mcp add` | `--permission` | ⛔ | writes Codex's or Claude Code's own MCP settings; cli-core's appMcpCommand; its app-mcp-command and mcp-server-command tests drive it, and src/mcp.test.ts and src/mcp-http.test.ts run mail's own server, config, revoke and refusals |
 | `mcp check` |  | ⛔ | starts the installed mail as a child process, as the agent would; cli-core's appMcpCommand; its app-mcp-command and mcp-server-command tests drive it, and src/mcp.test.ts and src/mcp-http.test.ts run mail's own server, config, revoke and refusals |
 | `mcp check` | `--permission` | ⛔ | starts the installed mail as a child process, as the agent would; cli-core's appMcpCommand; its app-mcp-command and mcp-server-command tests drive it, and src/mcp.test.ts and src/mcp-http.test.ts run mail's own server, config, revoke and refusals |
-| `upgrade` |  | ❌ |  |
-| `upgrade` | `--check` | ❌ |  |
-| `config show` |  | ❌ |  |
-| `config show` | `--bot` | ❌ |  |
+| `upgrade` |  | ✅ |  |
+| `upgrade` | `--check` | ✅ |  |
+| `config show` |  | ✅ |  |
+| `config show` | `--bot` | ✅ |  |
 | `config set` |  | ✅ |  |
-| `config set` | `--defaults` | ❌ |  |
-| `config set` | `--personal` | ❌ |  |
-| `config set` | `--bot` | ❌ |  |
-| `config unset` |  | ❌ |  |
-| `config unset` | `--defaults` | ❌ |  |
-| `config unset` | `--personal` | ❌ |  |
-| `config unset` | `--bot` | ❌ |  |
-| `config migrate` |  | ❌ |  |
-| `config repair` |  | ❌ |  |
-| `config repair` | `--dry-run` | ❌ |  |
-| `runs list` |  | ❌ |  |
-| `runs list` | `--limit` | ❌ |  |
-| `runs list` | `--page` | ❌ |  |
-| `runs show` |  | ❌ |  |
-| `runs show` | `--problems` | ❌ |  |
-| `runs path` |  | ❌ |  |
-| `schedule command` |  | ❌ |  |
-| `schedule command` | `--every` | ❌ |  |
+| `config set` | `--defaults` | ✅ |  |
+| `config set` | `--personal` | ✅ |  |
+| `config set` | `--bot` | ✅ |  |
+| `config unset` |  | ✅ |  |
+| `config unset` | `--defaults` | ✅ |  |
+| `config unset` | `--personal` | ✅ |  |
+| `config unset` | `--bot` | ✅ |  |
+| `config migrate` |  | ✅ |  |
+| `config repair` |  | ✅ |  |
+| `config repair` | `--dry-run` | ✅ |  |
+| `runs list` |  | ✅ |  |
+| `runs list` | `--limit` | ✅ |  |
+| `runs list` | `--page` | ✅ |  |
+| `runs show` |  | ✅ |  |
+| `runs show` | `--problems` | ✅ |  |
+| `runs path` |  | ✅ |  |
+| `schedule command` |  | ✅ |  |
+| `schedule command` | `--every` | ✅ |  |
 | `schedule command` | `--at` | ⛔ | cli-core's scheduleCommandFor; its schedule.test.ts drives it, schedules.os.test.ts runs the timers on macOS and Windows CI, and src/program.test.ts adds and lists a mail schedule |
 | `schedule command` | `--at-time` | ⛔ | cli-core's scheduleCommandFor; its schedule.test.ts drives it, schedules.os.test.ts runs the timers on macOS and Windows CI, and src/program.test.ts adds and lists a mail schedule |
 | `schedule command` | `--notify-on` | ⛔ | cli-core's scheduleCommandFor; its schedule.test.ts drives it, schedules.os.test.ts runs the timers on macOS and Windows CI, and src/program.test.ts adds and lists a mail schedule |
@@ -317,7 +317,7 @@ Measured from the test run (`coverage/argv.jsonl`), not searched for — see
 | `schedule agent` | `--at-time` | ⛔ | cli-core's scheduleCommandFor; its schedule.test.ts drives it, schedules.os.test.ts runs the timers on macOS and Windows CI, and src/program.test.ts adds and lists a mail schedule |
 | `schedule agent` | `--notify-on` | ⛔ | cli-core's scheduleCommandFor; its schedule.test.ts drives it, schedules.os.test.ts runs the timers on macOS and Windows CI, and src/program.test.ts adds and lists a mail schedule |
 | `schedule agent` | `--deliver-to` | ⛔ | cli-core's scheduleCommandFor; its schedule.test.ts drives it, schedules.os.test.ts runs the timers on macOS and Windows CI, and src/program.test.ts adds and lists a mail schedule |
-| `schedule list` |  | ❌ |  |
+| `schedule list` |  | ✅ |  |
 | `schedule agents list` |  | ⛔ | cli-core's scheduleCommandFor; its schedule.test.ts drives it, schedules.os.test.ts runs the timers on macOS and Windows CI, and src/program.test.ts adds and lists a mail schedule |
 | `schedule run` |  | ⛔ | cli-core's scheduleCommandFor; its schedule.test.ts drives it, schedules.os.test.ts runs the timers on macOS and Windows CI, and src/program.test.ts adds and lists a mail schedule |
 | `schedule run` | `--no-notify` | ⛔ | cli-core's scheduleCommandFor; its schedule.test.ts drives it, schedules.os.test.ts runs the timers on macOS and Windows CI, and src/program.test.ts adds and lists a mail schedule |
@@ -325,25 +325,25 @@ Measured from the test run (`coverage/argv.jsonl`), not searched for — see
 | `schedule remove` |  | ⛔ | cli-core's scheduleCommandFor; its schedule.test.ts drives it, schedules.os.test.ts runs the timers on macOS and Windows CI, and src/program.test.ts adds and lists a mail schedule |
 | `schedule pause` |  | ⛔ | cli-core src/cli/schedule/schedule.test.ts drives it through the shared schedule commands the CLI mounts |
 | `schedule resume` |  | ⛔ | cli-core src/cli/schedule/schedule.test.ts drives it through the shared schedule commands the CLI mounts |
-| `schedule exec` |  | ❌ |  |
-| `help` |  | ❌ |  |
+| `schedule exec` |  | ✅ |  |
+| `help` |  | ✅ |  |
 | *global* | `--version` | ⛔ | Commander answers before any command runs, so the trace never sees it; `pnpm version:check` checks it |
-| *global* | `--verbose` | ❌ |  |
+| *global* | `--verbose` | ✅ |  |
 | *global* | `--json` | ✅ |  |
-| *global* | `--jsonl` | ❌ |  |
-| *global* | `--quiet` | ❌ |  |
-| *global* | `--trace` | ❌ |  |
-| *global* | `--debug` | ❌ |  |
+| *global* | `--jsonl` | ✅ |  |
+| *global* | `--quiet` | ✅ |  |
+| *global* | `--trace` | ✅ |  |
+| *global* | `--debug` | ✅ |  |
 | *global* | `--timeout` | ✅ |  |
 | *global* | `--offline` | ✅ |  |
-| *global* | `--no-input` | ❌ |  |
-| *global* | `--max-input-bytes` | ❌ |  |
-| *global* | `--max-output-bytes` | ❌ |  |
-| *global* | `--brief` | ❌ |  |
-| *global* | `--full` | ❌ |  |
+| *global* | `--no-input` | ✅ |  |
+| *global* | `--max-input-bytes` | ✅ |  |
+| *global* | `--max-output-bytes` | ✅ |  |
+| *global* | `--brief` | ✅ |  |
+| *global* | `--full` | ✅ |  |
 | *global* | `--compact` | ✅ |  |
-| *global* | `--dry-run` | ❌ |  |
-| *global* | `--yes` | ❌ |  |
-| *global* | `--record` | ❌ |  |
-| *global* | `--no-record` | ❌ |  |
+| *global* | `--dry-run` | ✅ |  |
+| *global* | `--yes` | ✅ |  |
+| *global* | `--record` | ✅ |  |
+| *global* | `--no-record` | ✅ |  |
 | *global* | `--help-all` | ⛔ | Commander answers before any command runs, so the trace never sees it; contracts/help.snap covers help |
