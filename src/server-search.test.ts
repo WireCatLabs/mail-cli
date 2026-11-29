@@ -114,7 +114,6 @@ describe("search messages --backend", () => {
 
     const found = await json(["ya", "search", "messages", "invoice", "from:ann", "is:unread"])
     expect(foundIn(found.items)).toEqual([["Invoice for October", "server"]])
-    expect(found.items[0].ingested).toBe(false)
     expect(found.next[0]).toMatchObject({
       step: "mail.sync",
       args: { query: "invoice from:ann is:unread" },
@@ -134,7 +133,6 @@ describe("search messages --backend", () => {
     expect((await json(["ya", "search", "messages", "invoice", "--backend", "archive"])).items).toHaveLength(2)
     const again = await json(["ya", "search", "messages", "invoice", "from:ann", "is:unread"])
     expect(foundIn(again.items)).toEqual([["Invoice for October", "both"]])
-    expect(again.items[0].ingested).toBeUndefined()
   })
 
   it("refuses sync --query with another sync option", async () => {

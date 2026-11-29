@@ -35,8 +35,7 @@ Find your way with the tool itself, not this file:
 - `mail personal search messages '<query>' --json` searches the profile's stored mail (`from:`, `to:`, `subject:`, `label:`,
   `list:`, `is:unread`, `has:attachment`, `content:`, `date>7d`); each hit's `ref` goes to
   `mail personal messages show <ref>`, its `email.thread` to `mail personal conversations show <thread>`. It also asks the mail
-  server for mail sync has not read yet and stores none of it: a hit with `found_in: "server"` and `ingested: false` is
-  on the server only, and `messages show` cannot read it yet. `mail personal sync --query '<query>'` (the `next` step)
+  server for mail sync has not read yet and stores none of it: a hit with `found_in: "server"` is on the server only, and `messages show` cannot read it yet. `mail personal sync --query '<query>'` (the `next` step)
   stores those; then the same search finds them in the store. `found_in` says `archive`, `server` or `both`, and
   `meta.complete: false` means the server answered in part. `--backend archive` keeps to the store.
 - `mail personal messages export '<query>' --output-dir <dir> [--format mbox|maildir] [--max-messages n]` writes the original
