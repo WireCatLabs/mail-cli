@@ -29,7 +29,8 @@ import { DEFAULT_SYNC, providerFor } from "../providers.js"
 import { PASSWORD_SOURCES } from "../secret.js"
 import { removeCommand } from "./account-remove.js"
 import { closing, contextOf, openMail, refuseOffline, repeatable } from "./context.js"
-import { foldersFor, sinceOf } from "./sync.js"
+import { foldersFor } from "./folders.js"
+import { sinceOf } from "./sync.js"
 
 const mailAccountCheck = v.strictObject({
   profile: v.string(),

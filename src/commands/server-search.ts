@@ -2,7 +2,7 @@ import type { MailServerAccess } from "@wirecat/cli-core/mail"
 import type { Command } from "commander"
 import { DEFAULT_SEARCH, providerFor } from "../providers.js"
 import { contextOf, openMail } from "./context.js"
-import { foldersFor } from "./sync.js"
+import { foldersFor } from "./folders.js"
 
 /**
  * What `search messages --backend` and `sync --query` may do with this profile's mailbox: the provider registry picks Gmail's X-GM-RAW

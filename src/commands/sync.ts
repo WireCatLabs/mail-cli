@@ -30,9 +30,10 @@ import { IDENTITY } from "../identity.js"
 import { knownAges, lookUpAges, rdapDeps } from "../mail/domain-age.js"
 import { rethreadStored } from "../mail/rethread.js"
 import { gmailAliases, readSendAs } from "../mail/send-as.js"
-import { DEFAULT_SYNC, providerFor, type SyncFolders } from "../providers.js"
+import { DEFAULT_SYNC, providerFor } from "../providers.js"
 import { openMailStore } from "../store.js"
 import { closing, contextOf, credentialOf, oauthKindOf, openMail, refuseOffline, repeatable } from "./context.js"
+import { foldersFor } from "./folders.js"
 import { serverAccess } from "./server-search.js"
 
 const DAY_MS = 86_400_000
@@ -115,20 +116,6 @@ const sendAsOf = async (context: ReturnType<typeof contextOf>, store: MessageSto
     if (!("accessToken" in login)) return []
     return readSendAs(login.accessToken, context.environment.fetch, context.environment.signal)
   })
-}
-
-/** The provider's folders by role (INBOX and Sent, All Mail on Gmail), unless the profile or `--folder` names some. */
-export const foldersFor = async (
-  explicit: string[] | undefined,
-  configured: string[] | undefined,
-  defaults: Pick<SyncFolders, "roles" | "otherwise">,
-  list: () => Promise<{ path: string; role: string | null }[]>,
-): Promise<string[]> => {
-  if (explicit?.length) return explicit
-  if (configured?.length) return configured
-  const found = await list()
-  const chosen = found.filter((folder) => folder.role && defaults.roles.includes(folder.role)).map(({ path }) => path)
-  return chosen.length ? chosen : [defaults.otherwise]
 }
 
 const mailSync = v.strictObject({
