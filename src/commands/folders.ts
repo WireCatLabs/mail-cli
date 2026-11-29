@@ -21,6 +21,7 @@ import * as v from "valibot"
 import { configuration } from "../config.js"
 import { IDENTITY } from "../identity.js"
 import { folderNamed } from "../mail/organise.js"
+import type { SyncFolders } from "../providers.js"
 import { closing, contextOf, openMail, refuseOffline } from "./context.js"
 
 const mailFolder = v.strictObject({
@@ -233,3 +234,17 @@ export const foldersCommand = (): Command =>
     .addCommand(createCommand())
     .addCommand(renameCommand())
     .addCommand(deleteFolderCommand())
+
+/** The provider's folders by role (INBOX and Sent, All Mail on Gmail), unless the profile or `--folder` names some. */
+export const foldersFor = async (
+  explicit: string[] | undefined,
+  configured: string[] | undefined,
+  defaults: Pick<SyncFolders, "roles" | "otherwise">,
+  list: () => Promise<{ path: string; role: string | null }[]>,
+): Promise<string[]> => {
+  if (explicit?.length) return explicit
+  if (configured?.length) return configured
+  const found = await list()
+  const chosen = found.filter((folder) => folder.role && defaults.roles.includes(folder.role)).map(({ path }) => path)
+  return chosen.length ? chosen : [defaults.otherwise]
+}

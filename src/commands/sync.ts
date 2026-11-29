@@ -21,6 +21,7 @@ import {
   scoreSenders,
   storedMailRuleSet,
   syncMail,
+  syncMailServer,
 } from "@wirecat/cli-core/mail"
 import { Command } from "commander"
 import * as v from "valibot"
@@ -29,14 +30,17 @@ import { IDENTITY } from "../identity.js"
 import { knownAges, lookUpAges, rdapDeps } from "../mail/domain-age.js"
 import { rethreadStored } from "../mail/rethread.js"
 import { gmailAliases, readSendAs } from "../mail/send-as.js"
-import { DEFAULT_SYNC, providerFor, type SyncFolders } from "../providers.js"
+import { DEFAULT_SYNC, providerFor } from "../providers.js"
 import { openMailStore } from "../store.js"
 import { closing, contextOf, credentialOf, oauthKindOf, openMail, refuseOffline, repeatable } from "./context.js"
+import { foldersFor } from "./folders.js"
+import { serverAccess } from "./server-search.js"
 
 const DAY_MS = 86_400_000
 const WINDOW_DAYS: Record<string, number> = { d: 1, w: 7, y: 365 }
 
 interface SyncFlags {
+  query?: string
   sinceTime?: string
   maxMessages?: number
   maxPages?: number
@@ -114,25 +118,13 @@ const sendAsOf = async (context: ReturnType<typeof contextOf>, store: MessageSto
   })
 }
 
-/** The provider's folders by role (INBOX and Sent, All Mail on Gmail), unless the profile or `--folder` names some. */
-export const foldersFor = async (
-  explicit: string[] | undefined,
-  configured: string[] | undefined,
-  defaults: Pick<SyncFolders, "roles" | "otherwise">,
-  list: () => Promise<{ path: string; role: string | null }[]>,
-): Promise<string[]> => {
-  if (explicit?.length) return explicit
-  if (configured?.length) return configured
-  const found = await list()
-  const chosen = found.filter((folder) => folder.role && defaults.roles.includes(folder.role)).map(({ path }) => path)
-  return chosen.length ? chosen : [defaults.otherwise]
-}
-
 const mailSync = v.strictObject({
   address: v.string(),
-  since: v.string(),
+  /** With --query: what the server was asked. Such a run reads no window and no folder list of its own. */
+  query: v.optional(v.string()),
+  since: v.optional(v.string()),
   timezone: v.string(),
-  folders: v.array(v.string()),
+  folders: v.optional(v.array(v.string())),
   state: v.picklist(["partial", "complete"]),
   stopped: v.optional(v.picklist(["requests", "deadline", "cancelled", "limit"])),
   requests: v.number(),
@@ -179,13 +171,17 @@ export const syncCommand = (): Command =>
       examples: [
         `${IDENTITY.command} personal sync`,
         `${IDENTITY.command} personal sync --since-time 2026-10-01 --max-messages 200`,
-        `${IDENTITY.command} personal sync --folder INBOX`,
+        `${IDENTITY.command} personal sync --query 'invoice from:ann@example.com'`,
       ],
     }),
     "mail_sync",
     mailSync,
   )
     .description("read mail from the server into the shared store; mail already stored is skipped")
+    .option(
+      "--query <query>",
+      "store only what the server finds for this search query, as search messages shows it; takes no other option",
+    )
     .option(
       "--since-time <time>",
       "only mail received since this date or time; a date alone starts at local midnight, a time without a zone is local (default: the profile's sync_since, else 30d)",
@@ -218,6 +214,7 @@ export const syncCommand = (): Command =>
       "list the whole window again; also moves stored replies into their thread where the server has no thread ids",
     )
     .action(async function (this: Command, args: SyncFlags) {
+      if (args.query !== undefined) return syncByQuery(this, args.query)
       const context = contextOf(this)
       refuseOffline(context.flags)
       const address = context.settings.mailbox.address
@@ -392,3 +389,88 @@ export const syncCommand = (): Command =>
         ),
       )
     })
+
+const FAILED = {
+  rate_limited: { code: "rate_limited", reason: "search.server-rate-limited" },
+  search_failed: { code: "provider_unavailable", reason: "search.server-failed" },
+  time_or_abort_bound: { code: "timeout", reason: "search.server-timeout" },
+} as const
+
+/**
+ * `sync --query`: the server's search, asked as `search messages` asks it, and what it finds stored. The search shows
+ * these finds without storing them and names this command for that.
+ */
+const syncByQuery = async (command: Command, query: string) => {
+  const typed = command.options.filter((option) => command.getOptionValueSource(option.attributeName()) === "cli")
+  if (typed.some((option) => option.attributeName() !== "query"))
+    throw new CliError("validation_error", "--query takes no other sync option", { param: "query" })
+  if (!query.trim()) throw new CliError("validation_error", "--query needs a search query", { param: "query" })
+  const context = contextOf(command)
+  refuseOffline(context.flags)
+  const address = context.settings.mailbox.address
+  if (!address) throw new CliError("configuration_error", `profile ${context.profile} has no address`)
+  const zone = timezoneOf()
+  const { signal } = environmentOf(command)
+  const deadline = context.environment.deadline?.()
+  const { report } = await baseContext(command, configuration.resolveSettings).run(async () => {
+    const store = await openMailStore(context.env)
+    environmentOf(command).trackCloseable?.(store)
+    try {
+      return await syncMailServer(store, mailAccountKey(address), serverAccess(command), {
+        text: query,
+        timeMs: 60_000,
+        ...(deadline ? { deadline } : {}),
+        ...(signal ? { signal } : {}),
+      })
+    } finally {
+      await store.close()
+    }
+  })
+  const issues = [
+    ...[...new Set(report.failed.map(({ reason }) => reason))].map((reason) => ({ ...FAILED[reason], source: "sync" })),
+    ...(report.partial ? [{ code: "outcome_unknown" as const, reason: "search.server-partial", source: "sync" }] : []),
+  ]
+  const next: NextStep[] = report.partial
+    ? [
+        {
+          kind: "command",
+          step: "mail.sync",
+          command: "sync",
+          args: {},
+          why: `${report.partial} big emails were stored from their first bytes; a full sync reads them whole`,
+          safe_to_auto_execute: true,
+        },
+      ]
+    : []
+  answerLocally(
+    command,
+    outputFor(command),
+    itemOf(
+      {
+        address,
+        query,
+        timezone: zone,
+        state: report.complete ? "complete" : "partial",
+        requests: report.calls,
+        listed: report.returned,
+        saved: report.new,
+        already_stored: report.returned - report.new,
+        deleted: 0,
+        complete: report.complete,
+        remaining: 0,
+        unreadable: 0,
+        ...(report.complete
+          ? {}
+          : { hint: "the server answered in part; run the same sync --query again, or a full sync" }),
+      },
+      {
+        next,
+        meta: {
+          complete: report.complete && issues.length === 0,
+          ...(issues.length ? { issues } : {}),
+          timezone: zone,
+        },
+      },
+    ),
+  )
+}

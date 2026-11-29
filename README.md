@@ -48,7 +48,8 @@ You need Node.js 22.16 or a later 22.x, or 24 or later. To try it with no instal
 - **Search and read the stored mail.** `search messages 'from:ann@example.com has:attachment date>30d'` uses the
   query language of every WireCat CLI, with `list:` for mailing lists; `messages show` gives an email whole with its
   attachments' text, `conversations list|show` its threads. It searches the profile's mailbox only; it also asks the mail server
-  for mail `sync` has not read yet, and `--backend archive` keeps to the store.
+  for mail `sync` has not read yet and shows it without storing it; `sync --query '<query>'` stores it, and
+  `--backend archive` keeps to the store.
   [wcat](https://github.com/WireCatLabs/wirecat/blob/main/docs/mail.md) searches every mailbox together with your messages and notes.
 - **Export to mbox or Maildir.** `messages export 'from:ann@example.com' --output-dir ~/mail-backup` reads the original
   messages from the server into a private folder, one mbox file per folder or a Maildir++ tree for mu and notmuch;
@@ -150,8 +151,8 @@ mail personal config show                            # every setting and where i
   Google may show an "unverified app" screen and lets 100 new users in, shared with `gcal` and `drive`; then use a
   Google app of your own ([steps](https://github.com/WireCatLabs/mail-cli/blob/main/docs/oauth-google.md)).
 - Gmail caps IMAP downloads at 2,500 MB a day; a new Yandex app password can take 2 to 3 hours to work.
-- Search reads the store and asks the mail server for mail `sync` has not read yet; `--backend archive` keeps to
-  the store.
+- Search reads the store and asks the mail server for mail `sync` has not read yet; it never writes the store.
+  `sync --query '<query>'` stores what the server found, and `--backend archive` keeps to the store.
 
 What comes next is on the
 [roadmap](https://github.com/WireCatLabs/mail-cli/blob/main/docs/roadmap.md).

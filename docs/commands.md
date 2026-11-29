@@ -270,6 +270,7 @@ mail sync [options]
 
 | Option | What it does |
 |---|---|
+| `--query <query>` | store only what the server finds for this search query, as search messages shows it; takes no other option. |
 | `--since-time <time>` | only mail received since this date or time; a date alone starts at local midnight, a time without a zone is local (default: the profile's sync_since, else 30d). |
 | `--max-messages <n>` | save at most this many new emails in this run, newest first. |
 | `--max-pages <pages>` | at most this many requests to the mail server in this run; as many as fit the deadline if not given. |
@@ -279,9 +280,9 @@ mail sync [options]
 | `--max-attachment-mb <mb>` | the largest attachment to read this run, in MB (default: the profile's max_attachment_mb, else 10). |
 | `--rescan` | list the whole window again; also moves stored replies into their thread where the server has no thread ids. |
 
-**Returns:** mail sync — address, since, timezone, folders, state, requests, listed, saved, and 15 more; every field: mail commands info sync
+**Returns:** mail sync — address, timezone, state, requests, listed, saved, already_stored, deleted, and 16 more; every field: mail commands info sync
 
-**Example:** `mail personal sync`, `mail personal sync --since-time 2026-10-01 --max-messages 200`, `mail personal sync --folder INBOX`
+**Example:** `mail personal sync`, `mail personal sync --since-time 2026-10-01 --max-messages 200`, `mail personal sync --query 'invoice from:ann@example.com'`
 
 ## `mail rules`
 
@@ -421,7 +422,7 @@ find stored emails
 
 ### `mail search messages`
 
-search this profile's mail in the local store and, by default, on the mail server for mail sync has not read yet (--backend); the server's finds are stored, then one strict query decides; best match first
+search this profile's mail in the local store and, by default, on the mail server for mail sync has not read yet (--backend); the server's finds are shown, never stored (sync --query stores them), and the same strict query decides both; best match first
 
 ```sh
 mail search messages <query> [options]
@@ -442,7 +443,7 @@ mail search messages <query> [options]
 | `--backend <archive\|server\|both>` | where to search: the local archive, the mail server (default: both), or both. |
 | `--server-time <duration>` | stop waiting for the server after this long (default: 5s, 20s on Yandex). |
 
-**Returns:** message hit — ref, timestamp, sender_name, sender_is_me, chat_title, excerpt, matched_in, score, and 9 more; every field: mail commands info search messages
+**Returns:** message hit — ref, timestamp, sender_name, sender_is_me, chat_title, excerpt, matched_in, score, and 10 more; every field: mail commands info search messages
 
 **Next usually:** `mail attachments list <message>`, `mail messages show <message>`, `mail messages forward <message> [text]`
 

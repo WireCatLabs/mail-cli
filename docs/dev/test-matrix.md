@@ -7,7 +7,7 @@ ran it · ⛔ not tested offline, with the reason and where it is checked instea
 Measured from the test run (`coverage/argv.jsonl`), not searched for — see
 [TESTING.md](TESTING.md) for how, and for the states and failures that cut across commands.
 
-**290 ✅ · 45 ⛔ · 0 ❌** — 87 commands, 248 options.
+**291 ✅ · 45 ⛔ · 0 ❌** — 87 commands, 249 options.
 
 | Command | Option | | Note |
 |---|---|---|---|
@@ -49,6 +49,7 @@ Measured from the test run (`coverage/argv.jsonl`), not searched for — see
 | `folders delete` | `--dry-run` | ✅ |  |
 | `folders delete` | `--allow-dangerous` | ✅ |  |
 | `sync` |  | ✅ |  |
+| `sync` | `--query` | ✅ |  |
 | `sync` | `--since-time` | ✅ |  |
 | `sync` | `--max-messages` | ✅ |  |
 | `sync` | `--max-pages` | ✅ |  |

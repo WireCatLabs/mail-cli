@@ -14,9 +14,9 @@ import { DEFAULT_SYNC, providerFor } from "../providers.js"
 import { openMailStore } from "../store.js"
 import { contextOf, openMail, refuseOffline } from "./context.js"
 import { exportLeaf } from "./export.js"
+import { foldersFor } from "./folders.js"
 import { importLeaf } from "./import.js"
 import { serverAccess } from "./server-search.js"
-import { foldersFor } from "./sync.js"
 
 const reads: MailReads = {
   app: IDENTITY,

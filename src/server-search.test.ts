@@ -97,7 +97,7 @@ const foundIn = (items: { email: { subject: string }; found_in?: string }[]) =>
   items.map(({ email, found_in }) => [email.subject, found_in])
 
 describe("search messages --backend", () => {
-  it("asks INBOX, Sent and Archive with UID SEARCH and stores what sync has not read yet", async () => {
+  it("asks INBOX, Sent and Archive with UID SEARCH, shows what sync has not read yet, and stores none of it", async () => {
     const inbox: FakeFolder = {
       name: "INBOX",
       messages: [{ uid: 1, raw: raw("old", "Invoice for September", "The September invoice."), flags: ["\\Seen"] }],
@@ -114,14 +114,35 @@ describe("search messages --backend", () => {
 
     const found = await json(["ya", "search", "messages", "invoice", "from:ann", "is:unread"])
     expect(foundIn(found.items)).toEqual([["Invoice for October", "server"]])
+    expect(found.items[0].ingested).toBe(false)
+    expect(found.next[0]).toMatchObject({
+      step: "mail.sync",
+      args: { query: "invoice from:ann is:unread" },
+      line: 'mail ya sync --query "invoice from:ann is:unread"',
+      safe_to_auto_execute: true,
+    })
     expect(found.meta.complete).toBe(true)
     expect(searches()).toEqual([
       "UID SEARCH TEXT invoice (FROM ann UNSEEN)",
       "UID SEARCH TEXT invoice (FROM ann UNSEEN)",
       "UID SEARCH TEXT invoice (FROM ann UNSEEN)",
     ])
-    const stored = await json(["ya", "search", "messages", "invoice", "--backend", "archive"])
-    expect(stored.items).toHaveLength(2)
+    expect((await json(["ya", "search", "messages", "invoice", "--backend", "archive"])).items).toHaveLength(1)
+
+    const stored = await json(["ya", "sync", "--query", "invoice from:ann is:unread"])
+    expect(stored.item).toMatchObject({ query: "invoice from:ann is:unread", saved: 1, already_stored: 1 })
+    expect((await json(["ya", "search", "messages", "invoice", "--backend", "archive"])).items).toHaveLength(2)
+    const again = await json(["ya", "search", "messages", "invoice", "from:ann", "is:unread"])
+    expect(foundIn(again.items)).toEqual([["Invoice for October", "both"]])
+    expect(again.items[0].ingested).toBeUndefined()
+  })
+
+  it("refuses sync --query with another sync option", async () => {
+    const { mail, searches } = await harness("me@example.com", [{ name: "INBOX", messages: [] }])
+    const answer = await mail(["ya", "sync", "--query", "invoice", "--folder", "INBOX", "--json"])
+    expect(answer.code).not.toBe(0)
+    expect(answer.err).toContain("--query takes no other sync option")
+    expect(searches()).toEqual([])
   })
 
   it("sends Cyrillic as a UTF-8 literal", async () => {
@@ -345,7 +366,7 @@ describe("a refused SEARCH and big finds on a real IMAP connection", () => {
     expect(lines[0]).toContain("Invoice October · Ann")
   })
 
-  it("stores a big find from its first bytes, and the next sync reads it whole", async () => {
+  it("stores a big find from its first bytes on sync --query, and the next sync reads it whole", async () => {
     const inbox: FakeFolder = { name: "INBOX", messages: [] }
     const { mail, json, fake: server } = await harness("me@example.com", [inbox])
     expect((await mail(["ya", "sync", "--since-time", "2026-10-01", "--json"])).code).toBe(0)
@@ -355,6 +376,10 @@ describe("a refused SEARCH and big finds on a real IMAP connection", () => {
     expect(found.items).toHaveLength(1)
     expect(found.meta.issues).toContainEqual(expect.objectContaining({ reason: "search.server-partial" }))
     expect(server.commands.some((line) => /BODY\.PEEK\[\]<0\.262144>/.test(line))).toBe(true)
+    expect((await mail(["ya", "messages", "show", found.items[0].ref, "--json"])).code).not.toBe(0)
+    const synced = await json(["ya", "sync", "--query", "invoice"])
+    expect(synced.item).toMatchObject({ saved: 1 })
+    expect(synced.next).toEqual([expect.objectContaining({ step: "mail.sync", args: {} })])
     const cut = await json(["ya", "messages", "show", found.items[0].ref])
     expect(cut.item.attachments ?? []).toHaveLength(0)
 
@@ -382,6 +407,7 @@ describe("a refused SEARCH and big finds on a real IMAP connection", () => {
     const found = await json(["ya", "search", "messages", "invoice", "--backend", "server"])
     expect(found.items).toHaveLength(1)
     expect(found.meta.issues).toContainEqual(expect.objectContaining({ reason: "search.server-partial" }))
+    expect((await json(["ya", "sync", "--query", "invoice"])).item).toMatchObject({ saved: 1 })
 
     expect((await sync()).partial_emails).toEqual({ completed: 1, left: 0, stuck: 0 })
     const whole = await json(["ya", "messages", "show", found.items[0].ref])

@@ -26,7 +26,7 @@ import { IDENTITY } from "../identity.js"
 import { DEFAULT_SYNC, providerFor } from "../providers.js"
 import { openMailStore } from "../store.js"
 import { closing, contextOf, openMail, refuseOffline, repeatable } from "./context.js"
-import { foldersFor } from "./sync.js"
+import { foldersFor } from "./folders.js"
 import { worded } from "./words.js"
 
 const PAGE = 100

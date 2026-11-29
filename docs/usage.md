@@ -155,7 +155,7 @@ verdict too, as `email.inbox`.
 ## Search your mail
 
 `mail` searches and reads the mail its profile synced, in the local store, and asks the mail server for mail `sync`
-has not read yet (`--backend archive` keeps to the store):
+has not read yet (`--backend archive` keeps to the store). A search never writes to the store:
 
 ```sh
 mail personal search messages invoice                                  # best match first, any form of the word
@@ -174,13 +174,16 @@ messages and notes (`wcat search mail`, `wcat search all`). The store keeps text
 is no raw source to show.
 
 `search messages` also asks the mail server, so mail sync has not read yet is found too: Gmail with its own search
-over All Mail, other servers with IMAP SEARCH in INBOX, Sent and Archive (or the profile's `folders`). What the server
-finds is stored and the same query decides, so each hit says `found_in`: `archive`, `server` (new from the server)
-or `both`. `--backend archive` keeps to the store, `--backend server` answers only what the server found, and
+over All Mail, other servers with IMAP SEARCH in INBOX, Sent and Archive (or the profile's `folders`). The same query
+decides what the server finds, and nothing of it is stored. Each hit says `found_in`: `archive`, `server` or `both`.
+A `server` hit is on the server only (`ingested: false` in `--json`, "on the mail server, not stored" in the terminal)
+and comes first; `messages show` reads it once `mail personal sync --query '<query>'` has stored it, and the answer's
+`next` gives that command. `--backend archive` keeps to the store, `--backend server` answers only what the server found, and
 `--server-time 20s` waits longer than the default: 5 seconds, 20 on Yandex, whose search of a large INBOX takes 5 to
 7 seconds. The wait always ends before the command's own deadline, so a slow server gives a partial answer, not a
-timeout. A search downloads only the first 256 KiB of each message the server finds: a bigger one is stored with its
-text and without its attachments, and the answer says so (`search.server-partial`). The next `sync` reads it whole and
+timeout. A search downloads only the first 256 KiB of each message the server finds, and the answer says when one was
+bigger (`search.server-partial`). `sync --query` stores such a message with its text and without its attachments, and
+the next `sync` reads it whole and
 says how many in `partial_emails` (`completed`, `left`); one the server no longer gives where it was stored is given
 up on after three tries and counted in `stuck`, and stays readable without its attachments. The server reads words, `from:`, `to:`, `cc:`,
 `subject:`, `body:`, `is:` and `date:`; the rest of the query is applied to what it returns. IMAP SEARCH matches parts
