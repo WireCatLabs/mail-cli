@@ -74,7 +74,7 @@ run. `--rescan` lists the whole window again. It saves text and headers, and the
 name and size. `messages show` of an email with such a file reads that email again from the server, every attachment
 whatever its size, and shows the text; `--offline` shows the stored email instead. To keep a file, use
 `attachments download`. The
-account's rules (`mail personal rules`, which memo keeps too) hold here too: mail a skip rule names is not read,
+account's rules (`mail personal rules`) hold here too: mail a skip rule names is not read,
 and an envelope rule keeps only its sender, date and size.
 
 A big mailbox does not fit in one run. `sync` has a budget of requests to the server, set by its deadline: 15
@@ -116,7 +116,7 @@ Every email is shown, mail sent to many too; each item's `email` says `bulk`, `l
 sender's score, so you or an agent can sort. Mail newer than the last finished sync waits for the next review.
 `--new` keeps a point per mailbox and reader: yours, an agent's over MCP, and one per scheduled run, so a schedule
 never moves yours. Without a date, `--unanswered` and `--waiting` look at threads active in the last 30 days.
-`memo tasks agenda --source email:me@example.com` lists the same owed and waiting threads.
+`wcat tasks agenda --source email:me@example.com` lists the same owed and waiting threads.
 
 An agent or a pipeline that processes your mail keeps its own mark of how far it got, in the shared store, by the
 order mail was stored — so mail stored late, with an old date, is not skipped:
@@ -135,7 +135,7 @@ read whole (partial) is held until it is, up to 7 days. A new holder starts from
 `inbox` sends the threads that changed since its last run to the AI model you chose, and puts each one under
 needs an answer, to read or can wait, with a one-line reason. The mail goes straight to that model, with no agent
 in between, so a local Ollama works too. Choose the model once, for every WireCat tool, in WireCat Desktop or with
-`memo models ai set`.
+`wcat models ai set`.
 
 ```sh
 mail personal inbox                       # sort what is new, then list every sorted thread, answer first
@@ -146,7 +146,7 @@ mail personal schedule command mail-inbox --every 1h -- inbox --yes   # sort new
 
 It sends each thread's subject, senders and its 3 newest emails without quoted mail or the signature, at most
 1500 characters each. Mail sent to many is not sent. A run sends at most 40 emails and about 60000 tokens
-(`--max-messages`, `--max-tokens`). If the model runs outside this computer, the `local only` and `memo models
+(`--max-messages`, `--max-tokens`). If the model runs outside this computer, the `local only` and `wcat models
 chats` settings decide whether mail may go to it. When they say to ask first, a run in a terminal asks you, and a
 schedule needs `--yes`. An agent is refused: it reads
 `review --new` and sorts the mail itself. A thread you answered leaves the list on the next run. `review` shows the
@@ -169,8 +169,8 @@ mail personal conversations show 'chat:email/me%40example.com/thread-1' # one th
 The query language is the one every WireCat CLI uses ([search guide](https://wirecat.dev/en/docs/search)):
 `from:`, `to:`, `cc:`, `subject:`, `mailbox:` or `label:`, `list:` (a List-Id or its domain), `is:unread`,
 `has:attachment`, `filename:`, `content:` (the text of attachments), `size>` and `date:`. Each command reads its
-profile's mailbox only; [memo](https://wirecat.dev/en/docs/memo/mail) searches every mailbox together with your
-messages and notes (`memo search mail`, `memo search all`). The store keeps text, not the original message, so there
+profile's mailbox only; [wcat](https://github.com/WireCatLabs/wirecat/blob/main/docs/mail.md) searches every mailbox together with your
+messages and notes (`wcat search mail`, `wcat search all`). The store keeps text, not the original message, so there
 is no raw source to show.
 
 `search messages` also asks the mail server, so mail sync has not read yet is found too: Gmail with its own search
@@ -318,7 +318,7 @@ mail personal drafts delete 5b0e1c2a@example.com --allow-dangerous              
 
 ## Your own tags
 
-Tags of your own go on stored mail and stay on this computer: the server never sees them. They are the same tags memo
+Tags of your own go on stored mail and stay on this computer: the server never sees them. They are the same tags wcat
 reads, and a search finds them.
 
 ```sh

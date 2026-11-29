@@ -33,7 +33,7 @@ OAuth through WireCat's own Microsoft app, with nothing to register ([guide](out
 WireCat's Google app or your own ([steps](oauth-google.md)).
 
 It searches and reads the stored mail of a profile (`search messages`, `messages show`, `conversations`) and asks
-the mail server for mail `sync` has not read yet. `memo` searches every mailbox together with messages and notes. An
+the mail server for mail `sync` has not read yet. `wcat` searches every mailbox together with messages and notes. An
 MCP server gives AI agents the same commands, and an agent can mail only the owner. Every command is in the
 [command reference](commands.md).
 

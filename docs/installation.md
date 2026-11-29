@@ -32,7 +32,7 @@ After `sync`, the mail is in the shared store, and `mail` searches it:
 mail personal search messages invoice
 ```
 
-The query words are in [Search your mail](usage.md#search-your-mail). [Memo](https://wirecat.dev/en/docs/memo/mail)
+The query words are in [Search your mail](usage.md#search-your-mail). [wcat](https://github.com/WireCatLabs/wirecat/blob/main/docs/mail.md)
 searches every mailbox together with your messages and notes.
 
 Next: [everyday use](usage.md).

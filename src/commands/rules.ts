@@ -310,7 +310,7 @@ const addCommand = () =>
         "Mail already stored in full stays; rules apply cuts or tags it.\n\n" +
         "score: and --kind judge a sender by its mail in the same listing; a sync that lists only new mail judges it " +
         "from that mail. has:attachment reads Content-Type at list time: a guess, not a parse.\n\n" +
-        "Under MAIL_READ_ONLY, as in memo's scheduled mail triage, it takes only --sender or --list-id with " +
+        "Under MAIL_READ_ONLY, as in wcat's scheduled mail triage, it takes only --sender or --list-id with " +
         "--do envelope, never replaces a rule, and records the rule with source agent.\n\n" +
         "--do meeting-notes:telemost, with no condition, matches the sender Telemost mails its notes from " +
         "(keeper@telemost.yandex.ru). Each email it matches is also saved as a meeting on sync; rules apply --yes " +
@@ -570,7 +570,7 @@ const exportCommand = () =>
     .addHelpText(
       "after",
       `\n${IDENTITY.command} personal rules export > rules.json; ${IDENTITY.command} personal rules import rules.json reads it ` +
-        "back. memo mail rules import reads it too.",
+        "back.",
     )
     .action(async function (this: Command) {
       const file = await withRules(this, async (store, address): Promise<RulesFile> => {

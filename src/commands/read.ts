@@ -77,5 +77,5 @@ export const readCommands = () => {
     ?.addCommand(notLocalPaths(exportLeaf(), "folder"))
     .addCommand(importLeaf())
   // mail has no `models` group: the AI model is chosen with memo or WireCat Desktop.
-  return [...commands, mailInboxCommand(reads, { modelsCommand: "memo" })]
+  return [...commands, mailInboxCommand(reads, { modelsCommand: "wcat" })]
 }

@@ -48,7 +48,7 @@ export const restoreCommand = (): Command =>
     .addHelpText(
       "after",
       `
-memo mail delete runs restore here too, by their id. Mail Gmail has emptied from Trash (30 days) cannot come back.
+The runs of memo's old cleanup command restore here too, by their id. Mail Gmail has emptied from Trash (30 days) cannot come back.
 Envelopes come back to search at once; mail with text is saved again by the next sync.`,
     )
     .action(async function (this: Command, options: { run: string; write?: string; dryRun?: boolean }) {

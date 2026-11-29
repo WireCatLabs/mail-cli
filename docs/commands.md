@@ -1153,7 +1153,7 @@ mail drafts send <draft> [options]
 
 ## `mail tags`
 
-your own tags on stored mail, kept in the local store and shared with memo; never sent to the server
+your own tags on stored mail, kept in the local store and shared with wcat; never sent to the server
 
 ### `mail tags add`
 
