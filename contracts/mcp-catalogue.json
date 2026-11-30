@@ -39,5 +39,9 @@
   "drafts send": "write",
   "tags add": "write",
   "tags remove": "write",
-  "tags list": "read"
+  "tags list": "read",
+  "store info": "read",
+  "store recover": "read",
+  "store recover run": "write",
+  "store migrate": "write"
 }
