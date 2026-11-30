@@ -74,3 +74,13 @@ export const UNTESTED: { command: string; option?: string; reason: string }[] = 
     reason: "cli-core's appDoctorCommand; its app-mcp-command test creates and shows a report",
   })),
 ]
+
+const SHARED_STORE =
+  "cli-core's createProgram mounts it on every CLI (cli-core #3525); its program, store-migrate and store tests drive it"
+UNTESTED.push(
+  { command: "store info", reason: SHARED_STORE },
+  { command: "store recover", reason: SHARED_STORE },
+  { command: "store recover run", reason: SHARED_STORE },
+  { command: "store migrate", reason: SHARED_STORE },
+  { command: "store migrate", option: "--no-backup", reason: SHARED_STORE },
+)
