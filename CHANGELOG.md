@@ -2,6 +2,25 @@
 
 Notable changes to `@wirecat/mail-cli`. One section per version, newest first.
 
+## 0.43.0 — 30.11.2026
+
+### Added
+
+- **`mail store migrate`, `mail store info` and `mail store recover`.** A search that finds the local store behind
+  this build says to run `mail store migrate`, and this CLI had no such command. A damaged store now names `mail store
+  recover`.
+
+### Fixed
+
+- **Built on @wirecat/cli-core 3.6.3 and @wirecat/cli-base 3.1.4** (were 3.4.1 and 2.1.0).
+- **A search never writes to the local store**, so a store this CLI may not write is searched too. A command that
+  writes indexes what it stored when it closes the store.
+- **`session end` after `session start --credential-storage file` deletes `credentials.json`** when it held the last
+  sign-in. It was left behind as `{}`. A file that still holds another profile's sign-in is kept.
+- **The release checks keep passing after 2026-12-11.** cli-base 2.x's audit named shared differences due on
+  2026-11-27, which cli-base 3.1.4 has reviewed.
+- **A read-only open no longer builds indexes**, so the first search after an upgrade reads the store as it is.
+
 ## 0.42.0 — 29.11.2026
 
 ### Changed — may break callers
