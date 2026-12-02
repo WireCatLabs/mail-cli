@@ -1,10 +1,10 @@
 ---
 name: mail-cli
 description: >-
-  Read, sort and send the owner's email with mail, a WireCat CLI over IMAP and SMTP, with JSON answers. Use when the
-  request is about email: a named mailbox, an email or thread, syncing, moving or deleting mail, mail rules, drafts,
-  sending, replying or forwarding. It never asks for a password; over MCP it mails only the owner unless the owner
-  allows more.
+  Sync, sort and send the owner's email with mail, over IMAP and SMTP: move or delete mail, mail rules,
+  drafts, sending, replying or forwarding. To find or read an email (even when the question names mail), start with
+  `wcat search all`; mail's own search is the fallback when wcat is not installed. It never asks for a password; over
+  MCP it mails only the owner unless the owner allows more.
 metadata:
   openclaw:
     requires:
