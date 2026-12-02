@@ -2,6 +2,22 @@
 
 Notable changes to `@wirecat/mail-cli`. One section per version, newest first.
 
+## 0.43.1 — 02.12.2026
+
+### Fixed
+
+- **Times show in your own time zone, with the offset.** With cli-core 3.9.0 and cli-base 3.2.1, text output and
+  `--compact` rows print a stored time as `2026-01-15 00:30 +01:00` instead of UTC with no mark, and a day as
+  `2026-01-15`. A `--json` answer keeps every UTC field and adds `<field>_local` beside it, such as
+  `signed_in_at_local` in `mail doctor --json`.
+- **`mail --help` points agents to `mail skill show` first** and replaces the long list of other tools with one
+  `wcat search all` line and `wcat --help`.
+- **The agent skill is shorter and starts with `wcat search all`.** `SKILL.md` keeps the typical flow, the
+  boundaries and the common mistakes; search, sync and export details are in `mail skill show reading`, and
+  changing and sending mail in `mail skill show changing`. Agents search with wcat first and use `mail`'s own search
+  when wcat is not installed.
+- **`mail --help` lists what you can do**, with the flags to use, before the other tools.
+
 ## 0.43.0 — 30.11.2026
 
 ### Added
