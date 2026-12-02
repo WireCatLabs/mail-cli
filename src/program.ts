@@ -60,7 +60,21 @@ const withWrites = (reads: Command[]): Command[] => {
 
 export const definition = (): ProgramDefinition => ({
   app: IDENTITY,
-  firstScreen: { start: `${IDENTITY.command} personal session start --address <email>` },
+  firstScreen: {
+    can: [
+      { command: "sync", does: "read new mail into the local store; run again until it says complete" },
+      { command: "search messages 'from:ann date>7d'", does: "stored mail and the server, by words and fields" },
+      { command: "messages show <ref>", does: "one email whole, with the text of its attachments" },
+      { command: "review --unanswered", does: "threads where you owe an answer" },
+      { command: "drafts create --to <address> '<text>'", does: "a draft to check and send from any mail app" },
+      {
+        command: "messages move <ref> --folder archive",
+        does: "move, flag or delete mail; messages restore undoes it",
+      },
+      { command: "messages send --to <address> --dry-run", does: "send, reply or forward over SMTP" },
+    ],
+    start: `${IDENTITY.command} personal session start --address <email>`,
+  },
   configuration,
   commands: () => [
     commandsCommand(IDENTITY),
