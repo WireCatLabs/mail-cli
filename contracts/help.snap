@@ -4,23 +4,32 @@ keyring
 Usage: mail <profile> <command> [options]
 Account commands start with your profile, a name you choose; none is ever assumed.
 
+What you can do:
+  sync                                    read new mail into the local store; run again until it says complete
+  search messages 'from:ann date>7d'      stored mail and the server, by words and fields
+  messages show <ref>                     one email whole, with the text of its attachments
+  review --unanswered                     threads where you owe an answer
+  drafts create --to <address> '<text>'   a draft to check and send from any mail app
+  messages move <ref> --folder archive    move, flag or delete mail; messages restore undoes it
+  messages send --to <address> --dry-run  send, reply or forward over SMTP
+
 Works with:
-  tg                      Telegram in the same local store: search, review and tasks offline
-  max                     MAX in the same local store: search, review and tasks offline
-  wa                      WhatsApp in the same local store: search, review and tasks offline
-  zm                      Zoom meetings: transcripts and summaries, searchable with your other WireCat data
-  drive                   Google Drive and Docs as local text, searchable with your other WireCat data
-  gcal                    Google Calendar events, searchable with your other WireCat data
-  wcat context <person>   one person across messengers, mail, notes and meetings
-  files                   notes folders, Obsidian vaults, PDF and Word files, searchable with your other WireCat data
-  b24                     Bitrix24 CRM: deals, leads and pipelines, searchable with your other WireCat data
-  amo                     amoCRM and Kommo: deals, contacts and companies, searchable with your other WireCat data
-  attio                   Attio CRM: deals, people and companies, searchable with your other WireCat data
-  pbx                     Asterisk PBX calls and recordings, searchable with your other WireCat data
-  notion                  Notion pages and databases as local text, searchable with your other WireCat data
-  ydisk                   Yandex Disk folders as local text, searchable with your other WireCat data
-  wordpress               WordPress posts and pages, searchable with your other WireCat data
-  linear                  Linear issues and projects, searchable with your other WireCat data
+  tg                                      Telegram in the same local store: search, review and tasks offline
+  max                                     MAX in the same local store: search, review and tasks offline
+  wa                                      WhatsApp in the same local store: search, review and tasks offline
+  zm                                      Zoom meetings: transcripts and summaries, searchable with your other WireCat data
+  drive                                   Google Drive and Docs as local text, searchable with your other WireCat data
+  gcal                                    Google Calendar events, searchable with your other WireCat data
+  wcat context <person>                   one person across messengers, mail, notes and meetings
+  files                                   notes folders, Obsidian vaults, PDF and Word files, searchable with your other WireCat data
+  b24                                     Bitrix24 CRM: deals, leads and pipelines, searchable with your other WireCat data
+  amo                                     amoCRM and Kommo: deals, contacts and companies, searchable with your other WireCat data
+  attio                                   Attio CRM: deals, people and companies, searchable with your other WireCat data
+  pbx                                     Asterisk PBX calls and recordings, searchable with your other WireCat data
+  notion                                  Notion pages and databases as local text, searchable with your other WireCat data
+  ydisk                                   Yandex Disk folders as local text, searchable with your other WireCat data
+  wordpress                               WordPress posts and pages, searchable with your other WireCat data
+  linear                                  Linear issues and projects, searchable with your other WireCat data
 
 Start here:   mail personal session start --address <email>  (any profile name works)
               mail session list                              your profiles and their logged-in accounts
