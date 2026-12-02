@@ -317,6 +317,7 @@ describe("Microsoft sign-in", { timeout: 20_000 }, () => {
         provider: "microsoft",
         oauth_client: { client: "own", source: "config" },
         signed_in_at: expect.any(String),
+        signed_in_at_local: expect.any(String),
         sends: true,
       },
     ])
