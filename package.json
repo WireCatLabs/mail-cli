@@ -58,8 +58,8 @@
     "docs:spell": "cspell lint --config cspell.json --no-progress --no-summary README.md SECURITY.md CHANGELOG.md AGENTS.md CLAUDE.md 'docs/*.md' 'skills/**/*.md'"
   },
   "dependencies": {
-    "@wirecat/cli-base": "3.2.5",
-    "@wirecat/cli-core": "3.12.0",
+    "@wirecat/cli-base": "3.2.10",
+    "@wirecat/cli-core": "3.15.5",
     "commander": "15.0.0",
     "imapflow": "2.9.1",
     "nodemailer": "10.1.7",
