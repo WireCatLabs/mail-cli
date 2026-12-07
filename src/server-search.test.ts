@@ -115,10 +115,10 @@ describe("search messages --backend", () => {
     const found = await json(["ya", "search", "messages", "invoice", "from:ann", "is:unread"])
     expect(foundIn(found.items)).toEqual([["Invoice for October", "server"]])
     expect(found.next[0]).toMatchObject({
-      step: "mail.sync",
+      step: "mail.sync-found",
       args: { query: "invoice from:ann is:unread" },
       line: 'mail ya sync --query "invoice from:ann is:unread"',
-      safe_to_auto_execute: true,
+      safe_to_auto_execute: false,
     })
     expect(found.meta.complete).toBe(true)
     expect(searches()).toEqual([
