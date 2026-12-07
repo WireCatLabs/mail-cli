@@ -14,7 +14,7 @@ change one you can undo. It keeps drafts, and sends, replies and forwards over S
 [Discord](https://discord.gg/DebENqbRrJ)
 
 [![npm](https://img.shields.io/npm/v/@wirecat/mail-cli)](https://www.npmjs.com/package/@wirecat/mail-cli)
-[![CI](https://github.com/WireCatLabs/mail-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/WireCatLabs/mail-cli/actions/workflows/ci.yml)
+[![CI](https://github.com/WireCatLabs/mail-cli/actions/workflows/main.yml/badge.svg)](https://github.com/WireCatLabs/mail-cli/actions/workflows/main.yml)
 [![Node](https://img.shields.io/node/v/@wirecat/mail-cli)](https://nodejs.org/)
 [![npm downloads](https://img.shields.io/npm/dm/@wirecat/mail-cli)](https://www.npmjs.com/package/@wirecat/mail-cli)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
