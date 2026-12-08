@@ -54,8 +54,8 @@ const harness = async (
   const keyring = memoryKeyring()
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    MAIL_CONFIG_DIR: mkdtempSync(join(tmpdir(), "config-")),
-    MAIL_STATE_DIR: mkdtempSync(join(tmpdir(), "state-")),
+    WCMAIL_CONFIG_DIR: mkdtempSync(join(tmpdir(), "config-")),
+    WCMAIL_STATE_DIR: mkdtempSync(join(tmpdir(), "state-")),
     MEMO_STATE_DIR: mkdtempSync(join(tmpdir(), "memo-state-")),
     WCAT_STATE_DIR: mkdtempSync(join(tmpdir(), "wcat-state-")),
     MESSAGING_STORE: join(mkdtempSync(join(tmpdir(), "store-")), "wirecat.db"),
@@ -159,7 +159,7 @@ const harness = async (
     streams.push(...out, ...err)
     return { code, out: out.join("\n"), err: err.join("\n") }
   }
-  const config = () => JSON.parse(readFileSync(join(env.MAIL_CONFIG_DIR as string, "config.json"), "utf8"))
+  const config = () => JSON.parse(readFileSync(join(env.WCMAIL_CONFIG_DIR as string, "config.json"), "utf8"))
   const entry = (kind = "microsoft") => keyring.get("mail-cli", `oauth:${kind}:work`)
   const leaked = () => streams.join("\n").match(/synthetic-(access|refresh)/)
   return { mail, env, config, entry, leaked, server, accepted, sendable, tokenCalls, authorizeUrls, keyring, browser }
@@ -253,7 +253,7 @@ describe("Microsoft sign-in", { timeout: 20_000 }, () => {
     expect(entry()).toBeNull()
     const profiles = await mail(["session", "list", "--json"])
     expect(JSON.parse(profiles.out).items).toEqual([])
-    expect(readFileSync(join(env.MAIL_CONFIG_DIR as string, "config.json"), "utf8")).not.toContain("outlook.com")
+    expect(readFileSync(join(env.WCMAIL_CONFIG_DIR as string, "config.json"), "utf8")).not.toContain("outlook.com")
   })
 
   it("a token refused at sign-in names Outlook.com's IMAP switch and claims no refresh", async () => {
@@ -426,7 +426,7 @@ describe("Gmail with your own Google app", { timeout: 20_000 }, () => {
     const { mail, env, entry, server } = await gmail()
     expect((await mail([...start, "--client-file", clientFile()])).code).toBe(0)
     expect((await mail(["doctor", "--json"])).err).not.toContain("Testing")
-    const records = join(env.MAIL_STATE_DIR as string, "sign-ins.json")
+    const records = join(env.WCMAIL_STATE_DIR as string, "sign-ins.json")
     const saved = JSON.parse(readFileSync(records, "utf8"))
     saved.work.signed_in_at = new Date(Date.now() - 6.5 * 86_400_000).toISOString()
     writeFileSync(records, JSON.stringify(saved))
@@ -496,10 +496,10 @@ describe("Google sign-in edges", { timeout: 20_000 }, () => {
     expect(entry("google")).toBeNull()
   })
 
-  it("signs an OAuth Gmail profile in again with MAIL_GOOGLE_CLIENT_ID, and with WireCat's app without one", async () => {
+  it("signs an OAuth Gmail profile in again with WCMAIL_GOOGLE_CLIENT_ID, and with WireCat's app without one", async () => {
     const { mail, authorizeUrls, tokenCalls } = await gmail()
     expect((await mail([...start, "--client-file", file()])).code).toBe(0)
-    const again = await mail(["work", "session", "start", "--json"], { MAIL_GOOGLE_CLIENT_ID: "env-client" })
+    const again = await mail(["work", "session", "start", "--json"], { WCMAIL_GOOGLE_CLIENT_ID: "env-client" })
     expect(again.code, again.err).toBe(0)
     expect(authorizeUrls.at(-1)?.searchParams.get("client_id")).toBe("env-client")
     const wirecat = await mail(["work", "session", "start", "--json"])
@@ -518,7 +518,7 @@ describe("Google sign-in edges", { timeout: 20_000 }, () => {
     expect((await mail([...start, "--client-file", file()])).code).toBe(0)
     const set = await mail(["config", "set", "--defaults", "google_client_id", "config-client", "--json"])
     expect(set.code, set.err).toBe(0)
-    const started = await mail(["work", "session", "start", "--json"], { MAIL_GOOGLE_CLIENT_SECRET: "env-secret" })
+    const started = await mail(["work", "session", "start", "--json"], { WCMAIL_GOOGLE_CLIENT_SECRET: "env-secret" })
     expect(started.code, started.err).toBe(0)
     expect(item(started.out)).toMatchObject({ client: "own", source: "config" })
     expect(authorizeUrls.at(-1)?.searchParams.get("client_id")).toBe("config-client")
@@ -528,7 +528,7 @@ describe("Google sign-in edges", { timeout: 20_000 }, () => {
 
 it("keeps the sign-in records in a folder only the owner can open", async () => {
   const state = join(mkdtempSync(join(tmpdir(), "mail-sign-ins-")), "state")
-  const env = { MAIL_STATE_DIR: state }
+  const env = { WCMAIL_STATE_DIR: state }
   await recordSignIn(env, "work", {
     provider: "google",
     client: "wirecat",
@@ -541,7 +541,7 @@ it("keeps the sign-in records in a folder only the owner can open", async () => 
 })
 
 it("keeps every profile's record when sign-ins finish at the same time", async () => {
-  const env = { MAIL_STATE_DIR: join(mkdtempSync(join(tmpdir(), "mail-sign-ins-")), "state") }
+  const env = { WCMAIL_STATE_DIR: join(mkdtempSync(join(tmpdir(), "mail-sign-ins-")), "state") }
   const profiles = ["work", "home", "shop", "club", "team", "side"]
   await Promise.all(
     profiles.map((profile) =>

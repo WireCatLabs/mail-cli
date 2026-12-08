@@ -64,8 +64,8 @@ const setup = async (crowded = 0) => {
   const port = fake.port
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    MAIL_CONFIG_DIR: mkdtempSync(join(tmpdir(), "config-")),
-    MAIL_STATE_DIR: mkdtempSync(join(tmpdir(), "state-")),
+    WCMAIL_CONFIG_DIR: mkdtempSync(join(tmpdir(), "config-")),
+    WCMAIL_STATE_DIR: mkdtempSync(join(tmpdir(), "state-")),
     MESSAGING_STORE: join(mkdtempSync(join(tmpdir(), "store-")), "wirecat.db"),
   }
   delete env.CI
@@ -76,7 +76,7 @@ const setup = async (crowded = 0) => {
     const options: MailEnvironment & Record<string, unknown> = {
       streams: { data: (text) => out.push(text), diagnostic: (text) => err.push(text) },
       tty: false,
-      env: password === undefined ? env : { ...env, MAIL_PASSWORD: password },
+      env: password === undefined ? env : { ...env, WCMAIL_PASSWORD: password },
       keyring,
       himalaya: async () => undefined,
       discovery: { mx: async () => ["mx.yandex.net"], fetch: async () => new Response("", { status: 404 }) },

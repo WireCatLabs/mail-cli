@@ -33,8 +33,8 @@ export const harness = async (given: Partial<FakeOptions> & { provider?: string;
   const keyring = memoryKeyring()
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    MAIL_CONFIG_DIR: mkdtempSync(join(tmpdir(), "config-")),
-    MAIL_STATE_DIR: mkdtempSync(join(tmpdir(), "state-")),
+    WCMAIL_CONFIG_DIR: mkdtempSync(join(tmpdir(), "config-")),
+    WCMAIL_STATE_DIR: mkdtempSync(join(tmpdir(), "state-")),
     MEMO_STATE_DIR: mkdtempSync(join(tmpdir(), "memo-state-")),
     WCAT_STATE_DIR: mkdtempSync(join(tmpdir(), "wcat-state-")),
     MESSAGING_STORE: join(mkdtempSync(join(tmpdir(), "store-")), "wirecat.db"),
@@ -47,7 +47,7 @@ export const harness = async (given: Partial<FakeOptions> & { provider?: string;
     const code = await run(argv, {
       streams: { data: (text) => out.push(text), diagnostic: (text) => err.push(text) },
       tty: false,
-      env: { ...env, ...(password === undefined ? {} : { MAIL_PASSWORD: password }), ...more },
+      env: { ...env, ...(password === undefined ? {} : { WCMAIL_PASSWORD: password }), ...more },
       keyring,
       himalaya: async () => undefined,
       discovery: { mx: async () => ["mx.yandex.net"], fetch: async () => new Response("", { status: 404 }) },

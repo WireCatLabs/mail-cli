@@ -81,7 +81,7 @@ export interface Mailbox {
   smtp?: { host?: string; port?: number; security?: "tls" | "starttls" }
   /** How the profile signs in; a profile saved before this key existed uses an app password. */
   auth: "app-password" | "oauth"
-  /** The owner's own Google app, in place of WireCat's; its secret comes from `MAIL_GOOGLE_CLIENT_SECRET`. */
+  /** The owner's own Google app, in place of WireCat's; its secret comes from `WCMAIL_GOOGLE_CLIENT_SECRET`. */
   googleClientId?: string
   /** The owner's own Microsoft app, in place of WireCat's, for every OAuth sign-in after it is set. */
   microsoftClientId?: string

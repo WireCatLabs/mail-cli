@@ -24,8 +24,8 @@ app passwords off. It skips Google's screens, so `mail` still uses one by defaul
 `--method oauth`.
 
 A Gmail OAuth sign-in uses WireCat's Google app unless you name your own. The first match wins:
-`--client-file <Desktop client JSON>`, then `MAIL_GOOGLE_CLIENT_ID` (with `MAIL_GOOGLE_CLIENT_SECRET`), then the
-profile's `google_client_id` setting (its secret still comes from `MAIL_GOOGLE_CLIENT_SECRET`), then WireCat's app.
+`--client-file <Desktop client JSON>`, then `WCMAIL_GOOGLE_CLIENT_ID` (with `WCMAIL_GOOGLE_CLIENT_SECRET`), then the
+profile's `google_client_id` setting (its secret still comes from `WCMAIL_GOOGLE_CLIENT_SECRET`), then WireCat's app.
 `mail doctor` shows which one a profile uses under `oauth_client`. To make your own app (about 20 minutes, no cost),
 follow these steps.
 
@@ -112,8 +112,8 @@ mail gm session start --client-file ~/Downloads/client_secret_XXXX.json
 ```
 
 The browser opens Google's page. Choose the account, allow access, and `mail` checks the address and logs in to IMAP
-before it saves anything. On a profile already switched to OAuth, `MAIL_GOOGLE_CLIENT_ID` and
-`MAIL_GOOGLE_CLIENT_SECRET` can stand in for `--client-file`; with neither, `mail gm session start` signs in with
+before it saves anything. On a profile already switched to OAuth, `WCMAIL_GOOGLE_CLIENT_ID` and
+`WCMAIL_GOOGLE_CLIENT_SECRET` can stand in for `--client-file`; with neither, `mail gm session start` signs in with
 WireCat's app.
 
 ## Signing out

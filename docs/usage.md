@@ -32,7 +32,7 @@ A profile is a name you choose for one account. It is the first word of every co
 mail personal folders list
 ```
 
-`MAIL_PROFILE=personal` does the same for one shell session. No profile is ever assumed, not even the only one: a
+`WCMAIL_PROFILE=personal` does the same for one shell session. No profile is ever assumed, not even the only one: a
 command without one stops with exit code 2 and lists the profiles on this computer.
 
 ## Connect a mailbox
@@ -54,12 +54,12 @@ domain's own settings file. If none knows the server, set it yourself with `--ho
 `--security`, or name a provider from the table: `--provider yandex`.
 
 At a terminal, `session start` asks for what is missing: the provider and the address. Without a terminal it asks
-nothing. A missing `--address` or password is then an error, and it reads the password from `MAIL_PASSWORD`. The
+nothing. A missing `--address` or password is then an error, and it reads the password from `WCMAIL_PASSWORD`. The
 profile is saved only after the server accepts the app password. Outlook.com and Microsoft 365 accept only OAuth, so
 `session start` opens the browser for them ([connect Outlook](outlook.md)). To change the server of an existing profile, use `config set` or a new profile
 name.
 
-`session start` takes the password from the terminal or from `MAIL_PASSWORD`. It never takes it from an option or a
+`session start` takes the password from the terminal or from `WCMAIL_PASSWORD`. It never takes it from an option or a
 URL. After the server accepts it, `mail` keeps it in the OS keyring. If the keyring fails, `mail` keeps it in a
 private file and says so once on stderr. `--credential-storage file` chooses the file; we do not recommend it. If
 `mail` has no password, it reads the one Himalaya left (`secret-tool`, service `himalaya`, account the profile
@@ -317,7 +317,7 @@ mail personal drafts delete 5b0e1c2a@example.com --allow-dangerous              
 - **The folder** is the one the server marks `\Drafts`, else the provider's own name (Gmail «[Gmail]/Drafts», Yandex
   «Черновики»).
 - A draft is flagged `\Draft` and `\Seen`. `drafts.delete` asks first; `drafts.create` and `drafts.update` go ahead,
-  and `MAIL_READ_ONLY=1` refuses all three.
+  and `WCMAIL_READ_ONLY=1` refuses all three.
 
 ## Your own tags
 

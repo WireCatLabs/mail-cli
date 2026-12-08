@@ -1,6 +1,7 @@
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { CliError, resolvePaths } from "@wirecat/cli-base"
+import { IDENTITY } from "../identity.js"
 import { memoTrashFolder } from "./memo-trash.js"
 
 /** What one step did to the mailbox; its inverse is what `messages restore` does. */
@@ -73,7 +74,11 @@ export interface ChangeRun {
 const RUN_ID = /^[\w.:-]+$/
 
 export const runsDir = (env: NodeJS.ProcessEnv, account: string) =>
-  join(resolvePaths({ appName: "mail-cli", prefix: "MAIL", env }).state, "changes", account.toLowerCase())
+  join(
+    resolvePaths({ appName: IDENTITY.appName, prefix: IDENTITY.envPrefix, env }).state,
+    "changes",
+    account.toLowerCase(),
+  )
 
 const LINE_TYPES: readonly unknown[] = ["run", "step", "done", "restore", "end"]
 
@@ -323,7 +328,7 @@ const memoSummaries = (env: NodeJS.ProcessEnv): RunSummary[] => {
 
 /** Every recorded run on this computer, of every mailbox, memo's cleanup runs included; newest first. */
 export const runSummaries = (env: NodeJS.ProcessEnv): RunSummary[] => {
-  const root = join(resolvePaths({ appName: "mail-cli", prefix: "MAIL", env }).state, "changes")
+  const root = join(resolvePaths({ appName: IDENTITY.appName, prefix: IDENTITY.envPrefix, env }).state, "changes")
   const own = existsSync(root)
     ? readdirSync(root).flatMap((account) =>
         readdirSync(join(root, account))

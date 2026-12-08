@@ -10,7 +10,7 @@ describe("lookUpAges", () => {
     new Response(body === undefined ? null : JSON.stringify(body), { status })
 
   it("asks the domain's own registry once, a second apart, and keeps the answer for good", async () => {
-    const env = { MAIL_STATE_DIR: mkdtempSync(join(tmpdir(), "mail-age-")) }
+    const env = { WCMAIL_STATE_DIR: mkdtempSync(join(tmpdir(), "mail-age-")) }
     const asked: string[] = []
     const slept: number[] = []
     const deps = {
@@ -48,13 +48,13 @@ describe("lookUpAges", () => {
     asked.length = 0
     await lookUpAges(env, ["old-shop.example", "gone.example"], deps)
     expect(asked).toEqual([])
-    expect(readFileSync(join(env.MAIL_STATE_DIR, "domain-ages.json"), "utf8")).toContain("old-shop")
+    expect(readFileSync(join(env.WCMAIL_STATE_DIR, "domain-ages.json"), "utf8")).toContain("old-shop")
     if (process.platform !== "win32")
-      expect(statSync(join(env.MAIL_STATE_DIR, "domain-ages.json")).mode & 0o777).toBe(0o600)
+      expect(statSync(join(env.WCMAIL_STATE_DIR, "domain-ages.json")).mode & 0o777).toBe(0o600)
   })
 
   it("stops before the deadline it is given and leaves the rest for a later run", async () => {
-    const env = { MAIL_STATE_DIR: mkdtempSync(join(tmpdir(), "mail-age-")) }
+    const env = { WCMAIL_STATE_DIR: mkdtempSync(join(tmpdir(), "mail-age-")) }
     const asked: string[] = []
     const deps = {
       now: () => new Date("2026-10-14T00:00:00Z"),
@@ -73,7 +73,7 @@ describe("lookUpAges", () => {
   })
 
   it("keeps a registry's refusal unanswered, so a later run asks again", async () => {
-    const env = { MAIL_STATE_DIR: mkdtempSync(join(tmpdir(), "mail-age-")) }
+    const env = { WCMAIL_STATE_DIR: mkdtempSync(join(tmpdir(), "mail-age-")) }
     const refusals = [JSON.stringify({ errorCode: 429, title: "slow down" }), "x".repeat(5000), "<html>busy</html>"]
     const deps = {
       now: () => new Date("2026-10-14T00:00:00Z"),
@@ -89,7 +89,7 @@ describe("lookUpAges", () => {
   })
 
   it("counts a registry that redirects to another host as a failure, and never follows it", async () => {
-    const env = { MAIL_STATE_DIR: mkdtempSync(join(tmpdir(), "mail-age-")) }
+    const env = { WCMAIL_STATE_DIR: mkdtempSync(join(tmpdir(), "mail-age-")) }
     const asked: string[] = []
     const deps = {
       now: () => new Date("2026-10-14T00:00:00Z"),

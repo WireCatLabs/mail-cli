@@ -55,7 +55,7 @@ it("doctor --online says whether a newer version is published, and does not log 
 })
 
 const withConfig = async (text: string, check: (config: unknown) => void) => {
-  const dir = process.env.MAIL_CONFIG_DIR ?? ""
+  const dir = process.env.WCMAIL_CONFIG_DIR ?? ""
   mkdirSync(dir, { recursive: true })
   writeFileSync(join(dir, "config.json"), text)
   try {
@@ -74,7 +74,7 @@ it("doctor reports invalid JSON as an issue", async () => {
 })
 
 it("config repair previews, then mends broken JSON syntax so doctor finds no issue", async () => {
-  const dir = process.env.MAIL_CONFIG_DIR ?? ""
+  const dir = process.env.WCMAIL_CONFIG_DIR ?? ""
   mkdirSync(dir, { recursive: true })
   writeFileSync(join(dir, "config.json"), '{ "defaults": { "limit": 5, }, }')
   try {
@@ -92,7 +92,7 @@ it("config repair previews, then mends broken JSON syntax so doctor finds no iss
 })
 
 it("config migrate writes the settings the file lacks and keeps the owner's", async () => {
-  const dir = process.env.MAIL_CONFIG_DIR ?? ""
+  const dir = process.env.WCMAIL_CONFIG_DIR ?? ""
   mkdirSync(dir, { recursive: true })
   writeFileSync(join(dir, "config.json"), '{ "defaults": { "limit": 5, "mine": "kept" } }')
   try {
@@ -120,7 +120,7 @@ it("doctor reports settings an environment variable breaks, and still answers", 
   const { report } = appDoctorReport(
     IDENTITY,
     configuration,
-    { ...process.env, MAIL_EMBEDDING_DIMS: "many" },
+    { ...process.env, WCMAIL_EMBEDDING_DIMS: "many" },
     createProgram(),
   )
   expect(report).toMatchObject({ config: { issues: [] }, settings: { error: expect.any(String) }, profiles: null })
@@ -129,7 +129,7 @@ it("doctor reports settings an environment variable breaks, and still answers", 
 it.skipIf(process.platform === "win32")(
   "doctor names a config file and folder others can read, with the chmod that fixes each",
   async () => {
-    const dir = process.env.MAIL_CONFIG_DIR ?? ""
+    const dir = process.env.WCMAIL_CONFIG_DIR ?? ""
     const file = join(dir, "config.json")
     mkdirSync(dir, { recursive: true })
     writeFileSync(file, "{}")
@@ -253,7 +253,7 @@ it.runIf(process.platform !== "win32")("runs the argv of a generated unit with n
       .filter((dir) => isAbsolute(dir))
       .join(delimiter),
   )
-  const entry = [process.execPath, "-e", "console.log(process.env.MAIL_PROFILE)"]
+  const entry = [process.execPath, "-e", "console.log(process.env.WCMAIL_PROFILE)"]
   const system = {
     platform: "linux" as const,
     uid: 1000,
@@ -278,7 +278,7 @@ it.runIf(process.platform !== "win32")("runs the argv of a generated unit with n
   const argv = execStart.slice(1, -1).split('" "')
   expect(argv.slice(0, entry.length)).toEqual(entry)
 
-  delete process.env.MAIL_PROFILE
+  delete process.env.WCMAIL_PROFILE
   const err: string[] = []
   const code = await run(argv.slice(entry.length), {
     ...options,

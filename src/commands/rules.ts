@@ -131,7 +131,7 @@ const matchOf = (options: MatchOptions, meetingNotes?: string): MailRuleMatch =>
   return match
 }
 
-/** Under `MAIL_READ_ONLY` (memo's scheduled triage) a rule only adds: one already there, perhaps the owner's, stays. */
+/** Under `WCMAIL_READ_ONLY` (memo's scheduled triage) a rule only adds: one already there, perhaps the owner's, stays. */
 const refuseReplacing = async (lock: string, match: MailRuleMatch, store: MessageStore, address: string) => {
   const same = JSON.stringify(ruleInput({ match, action: "skip", decided_at: "" }).conditions)
   const rules = await storedMailRules(store, { address })
@@ -311,7 +311,7 @@ const addCommand = () =>
         "Mail already stored in full stays; rules apply cuts or tags it.\n\n" +
         "score: and --kind judge a sender by its mail in the same listing; a sync that lists only new mail judges it " +
         "from that mail. has:attachment reads Content-Type at list time: a guess, not a parse.\n\n" +
-        "Under MAIL_READ_ONLY, as in wcat's scheduled mail triage, it takes only --sender or --list-id with " +
+        `Under ${IDENTITY.envPrefix}_READ_ONLY, as in wcat's scheduled mail triage, it takes only --sender or --list-id with ` +
         "--do envelope, never replaces a rule, and records the rule with source agent.\n\n" +
         "--do meeting-notes:telemost, with no condition, matches the sender Telemost mails its notes from " +
         "(keeper@telemost.yandex.ru). Each email it matches is also saved as a meeting on sync; rules apply --yes " +
@@ -513,12 +513,12 @@ const applyCommand = () =>
             : agent
               ? [
                   {
-                    // An MCP call cannot pass --timeout: the server's MAIL_TIMEOUT sets it, and a repeat gets no further.
+                    // An MCP call cannot pass --timeout: the server's WCMAIL_TIMEOUT sets it, and a repeat gets no further.
                     kind: "user_action",
                     step: "mail.rules-apply-longer-timeout",
                     why:
                       "the run read nothing before its time limit; the owner can give the MCP server a longer " +
-                      `MAIL_TIMEOUT, such as 30m, or run \`${IDENTITY.command} ${context.profile} rules apply\` in a terminal`,
+                      `${IDENTITY.envPrefix}_TIMEOUT, such as 30m, or run \`${IDENTITY.command} ${context.profile} rules apply\` in a terminal`,
                     safe_to_auto_execute: false,
                   },
                 ]

@@ -89,8 +89,8 @@ const harness = async (options: { throttle?: boolean; fake?: Partial<FakeOptions
   const keyring = memoryKeyring()
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    MAIL_CONFIG_DIR: mkdtempSync(join(tmpdir(), "config-")),
-    MAIL_STATE_DIR: mkdtempSync(join(tmpdir(), "state-")),
+    WCMAIL_CONFIG_DIR: mkdtempSync(join(tmpdir(), "config-")),
+    WCMAIL_STATE_DIR: mkdtempSync(join(tmpdir(), "state-")),
     MESSAGING_STORE: join(mkdtempSync(join(tmpdir(), "store-")), "wirecat.db"),
   }
   // A prompt is refused in CI, and these tests answer prompts.
@@ -106,7 +106,7 @@ const harness = async (options: { throttle?: boolean; fake?: Partial<FakeOptions
     const options: MailEnvironment & Record<string, unknown> = {
       streams: { data: (text) => out.push(text), diagnostic: (text) => err.push(text) },
       tty: false,
-      env: password === undefined ? env : { ...env, MAIL_PASSWORD: password },
+      env: password === undefined ? env : { ...env, WCMAIL_PASSWORD: password },
       keyring,
       himalaya: async () => undefined,
       discovery: { mx: async () => ["mx.yandex.net"], fetch: async () => new Response("", { status: 404 }) },
@@ -233,7 +233,7 @@ describe("session start answered from a window (--json --answer-stdin)", () => {
       "password",
     ])
     expect(asked.at(-1)?.hint).toContain("If your mail provider offers app passwords")
-    expect(JSON.parse(readFileSync(join(env.MAIL_CONFIG_DIR ?? "", "config.json"), "utf8")).profiles.ya).toEqual({
+    expect(JSON.parse(readFileSync(join(env.WCMAIL_CONFIG_DIR ?? "", "config.json"), "utf8")).profiles.ya).toEqual({
       address: ADDRESS,
       imap_host: "mail.own.test",
       imap_port: 993,
@@ -295,7 +295,7 @@ describe("session start answered from a window (--json --answer-stdin)", () => {
 describe("session start of a new profile", () => {
   const lines = (...answers: string[]) => ({ answers })
   const NOWHERE = { mx: async () => [], fetch: (async () => new Response("", { status: 404 })) as typeof fetch }
-  const config = (env: NodeJS.ProcessEnv) => join(env.MAIL_CONFIG_DIR ?? "", "config.json")
+  const config = (env: NodeJS.ProcessEnv) => join(env.WCMAIL_CONFIG_DIR ?? "", "config.json")
   const profilesIn = (env: NodeJS.ProcessEnv) => {
     try {
       return Object.keys(JSON.parse(readFileSync(config(env), "utf8")).profiles ?? {})
@@ -348,7 +348,7 @@ describe("session start of a new profile", () => {
     expect(noAddress.err).toContain("--address")
     const noPassword = await mail(["ya", "session", "start", "--address", ADDRESS, "--json"])
     expect(noPassword.code).not.toBe(0)
-    expect(noPassword.err).toContain("MAIL_PASSWORD")
+    expect(noPassword.err).toContain("WCMAIL_PASSWORD")
     expect(keyring.entries.size).toBe(0)
     expect(profilesIn(env)).toEqual([])
   })
@@ -451,7 +451,7 @@ describe("session start of a new profile", () => {
 
   it("is refused under the read-only lock", async () => {
     const { mail, env } = await harness()
-    env.MAIL_READ_ONLY = "1"
+    env.WCMAIL_READ_ONLY = "1"
     expect((await mail(["ya", "session", "start", "--address", ADDRESS, "--json"], typed(PASSWORD))).code).not.toBe(0)
   })
 
@@ -480,7 +480,7 @@ describe("session", () => {
     expect(item(started.out)).toMatchObject({ signed_in: true, credential_storage: "file" })
     expect(warnings).toHaveLength(1)
     expect(item(status.out)).toMatchObject({ state: "saved", password_from: "file" })
-    const file = join(env.MAIL_CONFIG_DIR ?? "", "credentials.json")
+    const file = join(env.WCMAIL_CONFIG_DIR ?? "", "credentials.json")
     if (process.platform !== "win32") expect(statSync(file).mode & 0o777).toBe(0o600)
     expect(everything([started, status])).not.toContain(PASSWORD)
   })
@@ -567,8 +567,8 @@ describe("session", () => {
     const movedHome = async () => {
       const h = await harness()
       const env: NodeJS.ProcessEnv = { ...h.env, HOME: mkdtempSync(join(tmpdir(), "home-")) }
-      for (const kind of ["CONFIG", "STATE", "CACHE"]) delete env[`MAIL_${kind}_DIR`]
-      const paths = { appName: "mail-cli", prefix: "MAIL", env }
+      for (const kind of ["CONFIG", "STATE", "CACHE"]) delete env[`WCMAIL_${kind}_DIR`]
+      const paths = { appName: "mail-cli", prefix: "WCMAIL", env }
       expect(pathsAreOverridden(paths)).toBe(false)
       expect(isMovedRun(paths)).toBe(true)
       // systemKeyring itself, so cli-base treats the run as moved; every call is answered from this map, never the OS.
@@ -820,7 +820,7 @@ describe("account check, folders and sync", () => {
   it("reads a profile saved before the auth key, with its flat imap_ keys, as it is", async () => {
     const { mail, env } = await harness()
     const old = { address: ADDRESS, imap_host: "imap.yandex.com", imap_port: 993, imap_security: "tls" }
-    writeFileSync(join(env.MAIL_CONFIG_DIR ?? "", "config.json"), JSON.stringify({ profiles: { ya: old } }))
+    writeFileSync(join(env.WCMAIL_CONFIG_DIR ?? "", "config.json"), JSON.stringify({ profiles: { ya: old } }))
     const checked = await mail(["ya", "account", "check", "--json"], typed(PASSWORD))
     expect(checked.code).toBe(0)
     expect(item(checked.out)).toMatchObject({ host: "imap.yandex.com", port: 993, password_from: "environment" })

@@ -64,8 +64,8 @@ const harness = async (more: { uid: number; raw: string }[] = [], sent: { uid: n
   const dir = mkdtempSync(join(tmpdir(), "rules-"))
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    MAIL_CONFIG_DIR: mkdtempSync(join(tmpdir(), "config-")),
-    MAIL_STATE_DIR: mkdtempSync(join(tmpdir(), "state-")),
+    WCMAIL_CONFIG_DIR: mkdtempSync(join(tmpdir(), "config-")),
+    WCMAIL_STATE_DIR: mkdtempSync(join(tmpdir(), "state-")),
     MESSAGING_STORE: join(mkdtempSync(join(tmpdir(), "store-")), "wirecat.db"),
   }
   delete env.CI
@@ -77,7 +77,7 @@ const harness = async (more: { uid: number; raw: string }[] = [], sent: { uid: n
   ): MailEnvironment & Record<string, unknown> => ({
     streams,
     tty,
-    env: { ...env, ...more, ...(password === undefined ? {} : { MAIL_PASSWORD: password }) },
+    env: { ...env, ...more, ...(password === undefined ? {} : { WCMAIL_PASSWORD: password }) },
     keyring,
     himalaya: async () => undefined,
     discovery: { mx: async () => ["mx.yandex.net"], fetch: async () => new Response("", { status: 404 }) },
@@ -423,7 +423,7 @@ describe("rules", () => {
     expect(timeLeft[0]).toBeGreaterThan(30_000)
     expect(timeLeft[0]).toBeLessThanOrEqual(45_000)
 
-    const called = await serve({ MAIL_TIMEOUT: "4s" })
+    const called = await serve({ WCMAIL_TIMEOUT: "4s" })
     expect(called.isError, JSON.stringify(called.content)).not.toBe(true)
     const { client, close } = await mcpClient(options({ data: () => {}, diagnostic: () => {} }), [], "ya")
     try {
@@ -471,7 +471,7 @@ describe("rules", () => {
     const cursor = first.cursor ?? ""
 
     const { client, close } = await mcpClient(
-      options({ data: () => {}, diagnostic: () => {} }, { more: { MAIL_TIMEOUT: "4s" } }),
+      options({ data: () => {}, diagnostic: () => {} }, { more: { WCMAIL_TIMEOUT: "4s" } }),
       [],
       "ya",
     )
@@ -487,7 +487,7 @@ describe("rules", () => {
           {
             kind: "user_action",
             step: "mail.rules-apply-longer-timeout",
-            why: expect.stringContaining("MAIL_TIMEOUT"),
+            why: expect.stringContaining("WCMAIL_TIMEOUT"),
             safe_to_auto_execute: false,
           },
         ])
@@ -563,7 +563,7 @@ describe("rules", () => {
     const { mail, env } = await harness()
     await mail(["ya", "sync", "--since-time", "2026-10-01", "--json"])
     await mail(["ya", "rules", "add", "--list-id", "deals.shop.example", "--do", "envelope", "--json"])
-    env.MAIL_READ_ONLY = "1"
+    env.WCMAIL_READ_ONLY = "1"
 
     expect((await mail(["ya", "rules", "apply", "--yes", "--json"])).code).not.toBe(0)
     const plain = await mail(["ya", "rules", "apply", "--json"])
@@ -582,7 +582,7 @@ describe("rules add under the read-only lock", () => {
   it("adds a sender or list envelope rule as the agent's, and never replaces one or decides more", async () => {
     const { mail, env } = await harness()
     await mail(["ya", "rules", "add", "--sender", "boss@example.com", "--do", "protect", "--json"])
-    env.MAIL_READ_ONLY = "1"
+    env.WCMAIL_READ_ONLY = "1"
 
     const added = await mail(["ya", "rules", "add", "--sender", "deals@shop.example", "--do", "envelope", "--json"])
     expect(added.code, added.err).toBe(0)
@@ -614,7 +614,7 @@ describe("rules add under the read-only lock", () => {
     ])
       expect((await mail(["ya", ...argv, "--json"])).code).toBe(5)
 
-    delete env.MAIL_READ_ONLY
+    delete env.WCMAIL_READ_ONLY
     const listed = body((await mail(["ya", "rules", "list", "--json"])).out).items
     expect(listed.map((rule: { match: object; source?: string }) => [rule.match, rule.source])).toEqual([
       [{ from: "boss@example.com" }, undefined],

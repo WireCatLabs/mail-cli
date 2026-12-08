@@ -3,6 +3,7 @@ import { dirname, join } from "node:path"
 import { resolvePaths } from "@wirecat/cli-base"
 import { storePath } from "@wirecat/cli-core"
 import { decide, describeMatch, ENVELOPE, factsOf, type Listed, listedOf, type MailRule } from "@wirecat/cli-core/mail"
+import { IDENTITY } from "../identity.js"
 import { memoTrashFolder } from "./memo-trash.js"
 import type { Mailbox } from "./organise.js"
 
@@ -82,7 +83,11 @@ export const backupOf = (env: NodeJS.ProcessEnv, now: number): Cleanup["backup"]
 
 /** No cleanup has moved mail of this mailbox before, here or in memo. */
 export const firstCleanup = (env: NodeJS.ProcessEnv, account: string): boolean => {
-  const own = join(resolvePaths({ appName: "mail-cli", prefix: "MAIL", env }).state, "changes", account.toLowerCase())
+  const own = join(
+    resolvePaths({ appName: IDENTITY.appName, prefix: IDENTITY.envPrefix, env }).state,
+    "changes",
+    account.toLowerCase(),
+  )
   const memo = memoTrashFolder(env)
   const moved = (path: string, test: (text: string) => boolean) => {
     try {

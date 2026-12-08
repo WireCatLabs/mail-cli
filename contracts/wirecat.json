@@ -1443,7 +1443,7 @@
     "storeReset": null,
     "storage": {
       "app": "mail-cli",
-      "env": "MAIL"
+      "env": "WCMAIL"
     },
     "settings": null,
     "accountRemove": {

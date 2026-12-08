@@ -15,11 +15,11 @@ const failure = (err: string) => JSON.parse(err.trim().split("\n").at(-1) ?? "{}
 const setup = async () => {
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    MAIL_CONFIG_DIR: mkdtempSync(join(tmpdir(), "config-")),
-    MAIL_STATE_DIR: mkdtempSync(join(tmpdir(), "state-")),
+    WCMAIL_CONFIG_DIR: mkdtempSync(join(tmpdir(), "config-")),
+    WCMAIL_STATE_DIR: mkdtempSync(join(tmpdir(), "state-")),
     MESSAGING_STORE: join(mkdtempSync(join(tmpdir(), "store-")), "wirecat.db"),
   }
-  const paths = resolvePaths({ appName: "mail-cli", prefix: "MAIL", env })
+  const paths = resolvePaths({ appName: "mail-cli", prefix: "WCMAIL", env })
   const keyring = memoryKeyring()
   writeFileSync(
     join(paths.config, "config.json"),

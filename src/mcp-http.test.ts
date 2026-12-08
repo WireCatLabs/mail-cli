@@ -25,7 +25,7 @@ it("forgets every browser login on mcp revoke", async () => {
 })
 
 it("refuses mcp revoke under the read-only lock", async () => {
-  const one = started(["personal", "mcp", "revoke", "--json"], { ...process.env, MAIL_READ_ONLY: "1" })
+  const one = started(["personal", "mcp", "revoke", "--json"], { ...process.env, WCMAIL_READ_ONLY: "1" })
   expect(await one.code).toBe(5)
 })
 
