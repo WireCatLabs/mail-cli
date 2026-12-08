@@ -161,7 +161,7 @@ describe("the layers below the commands name no command", () => {
     expect(words(() => flagParser("--do", actionsOf)("bogus"))).toBe(
       "--do: choose skip, envelope, keep, protect, plus any tag:<name>",
     )
-    const env = { MAIL_CONFIG_DIR: mkdtempSync(join(tmpdir(), "config-")) }
+    const env = { WCMAIL_CONFIG_DIR: mkdtempSync(join(tmpdir(), "config-")) }
     writeProfile(env, "personal", {}, false)
     expect(words(() => writeProfile(env, "personal", {}, false))).toBe(
       "profile personal already exists; pass --replace to overwrite it",

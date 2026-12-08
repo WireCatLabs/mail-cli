@@ -38,7 +38,7 @@ describe("--wcat-describe", () => {
 
     expect(started.code).toBe(0)
     const answer = JSON.parse(out.join(""))
-    expect(answer).toMatchObject({ name: "mail", desktop: { storage: { app: "mail-cli", env: "MAIL" } } })
+    expect(answer).toMatchObject({ name: "mail", desktop: { storage: { app: "mail-cli", env: "WCMAIL" } } })
     expect(answer.manifest_sha256).toBe(createHash("sha256").update(readFileSync(MANIFEST)).digest("hex"))
   })
 })

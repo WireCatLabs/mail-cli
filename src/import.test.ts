@@ -31,8 +31,8 @@ const gmailProfile = async (address: string, folders: FakeFolder[]) => {
   const port = fake.port
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    MAIL_CONFIG_DIR: mkdtempSync(join(tmpdir(), "config-")),
-    MAIL_STATE_DIR: mkdtempSync(join(tmpdir(), "state-")),
+    WCMAIL_CONFIG_DIR: mkdtempSync(join(tmpdir(), "config-")),
+    WCMAIL_STATE_DIR: mkdtempSync(join(tmpdir(), "state-")),
     MESSAGING_STORE: join(mkdtempSync(join(tmpdir(), "store-")), "wirecat.db"),
   }
   delete env.CI
@@ -43,7 +43,7 @@ const gmailProfile = async (address: string, folders: FakeFolder[]) => {
     const code = await run(argv, {
       streams: { data: (text) => out.push(text), diagnostic: (text) => err.push(text) },
       tty: false,
-      env: argv.includes("start") ? { ...env, MAIL_PASSWORD: PASSWORD } : env,
+      env: argv.includes("start") ? { ...env, WCMAIL_PASSWORD: PASSWORD } : env,
       keyring,
       himalaya: async () => undefined,
       discovery: { mx: async () => ["mx.yandex.net"], fetch: async () => new Response("", { status: 404 }) },

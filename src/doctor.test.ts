@@ -13,12 +13,12 @@ const lines = (...all: object[]) => `${all.map((one) => JSON.stringify(one)).joi
 const folders = () => {
   const env = {
     ...process.env,
-    MAIL_STATE_DIR: mkdtempSync(join(tmpdir(), "state-")),
+    WCMAIL_STATE_DIR: mkdtempSync(join(tmpdir(), "state-")),
     MEMO_STATE_DIR: mkdtempSync(join(tmpdir(), "memo-state-")),
     WCAT_STATE_DIR: mkdtempSync(join(tmpdir(), "wcat-state-")),
-    MAIL_CONFIG_DIR: mkdtempSync(join(tmpdir(), "config-")),
+    WCMAIL_CONFIG_DIR: mkdtempSync(join(tmpdir(), "config-")),
   }
-  const mine = join(env.MAIL_STATE_DIR, "changes", "me@example.com")
+  const mine = join(env.WCMAIL_STATE_DIR, "changes", "me@example.com")
   mkdirSync(mine, { recursive: true })
   const memo = join(env.MEMO_STATE_DIR, "mail-trash", "gmail")
   mkdirSync(memo, { recursive: true })

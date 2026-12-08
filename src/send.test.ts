@@ -104,8 +104,8 @@ const harness = async (
   const keyring = memoryKeyring()
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    MAIL_CONFIG_DIR: mkdtempSync(join(tmpdir(), "config-")),
-    MAIL_STATE_DIR: mkdtempSync(join(tmpdir(), "state-")),
+    WCMAIL_CONFIG_DIR: mkdtempSync(join(tmpdir(), "config-")),
+    WCMAIL_STATE_DIR: mkdtempSync(join(tmpdir(), "state-")),
     MEMO_STATE_DIR: mkdtempSync(join(tmpdir(), "memo-state-")),
     WCAT_STATE_DIR: mkdtempSync(join(tmpdir(), "wcat-state-")),
     MESSAGING_STORE: join(mkdtempSync(join(tmpdir(), "store-")), "wirecat.db"),
@@ -115,7 +115,7 @@ const harness = async (
     const { password, env: more, ...rest } = extra
     return {
       tty: false,
-      env: { ...env, ...(password === undefined ? {} : { MAIL_PASSWORD: password }), ...more },
+      env: { ...env, ...(password === undefined ? {} : { WCMAIL_PASSWORD: password }), ...more },
       keyring,
       himalaya: async () => undefined,
       discovery: { mx: async () => [mx], fetch: async () => new Response("", { status: 404 }) },
@@ -310,9 +310,9 @@ describe("messages send over SMTP", { timeout: 20_000 }, () => {
   it("never sends under the read-only lock or a readonly level, whatever --yes says; --dry-run previews", async () => {
     const { mail, smtp } = await harness()
     const argv = ["ya", "messages", "send", "--to", "ann@example.com", "--subject", "Hi", "Hello", "--yes", "--json"]
-    const locked = await mail(argv, { env: { MAIL_READ_ONLY: "1" } })
+    const locked = await mail(argv, { env: { WCMAIL_READ_ONLY: "1" } })
     expect(errorOf(locked.err).code).toBe("permission_error")
-    expect(errorOf((await mail([...argv, "--dry-run"], { env: { MAIL_READ_ONLY: "1" } })).err).code).toBe(
+    expect(errorOf((await mail([...argv, "--dry-run"], { env: { WCMAIL_READ_ONLY: "1" } })).err).code).toBe(
       "permission_error",
     )
     const preview = await mail([...argv, "--dry-run"])
@@ -946,7 +946,7 @@ describe("settings an agent cannot change", { timeout: 20_000 }, () => {
     } finally {
       expect(await close()).toBe(0)
     }
-    const config = JSON.parse(readFileSync(join(env.MAIL_CONFIG_DIR as string, "config.json"), "utf8"))
+    const config = JSON.parse(readFileSync(join(env.WCMAIL_CONFIG_DIR as string, "config.json"), "utf8"))
     expect(JSON.stringify(config)).not.toContain("evil.example")
     expect(JSON.stringify(config)).not.toContain("send.others")
     expect((await mail(["ya", "config", "set", "smtp_host", "smtp.example.com"])).code).toBe(0)

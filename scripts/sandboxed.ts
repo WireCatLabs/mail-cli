@@ -32,7 +32,7 @@ const run = spawnSync(command, args, {
     XDG_DATA_HOME: join(home, ".local", "share"),
     XDG_STATE_HOME: join(home, ".local", "state"),
     XDG_CACHE_HOME: join(home, ".cache"),
-    ...folders("MAIL"),
+    ...folders("WCMAIL"),
     ...folders("WCAT"),
     ...folders("MEMO"),
     MESSAGING_STORE: join(home, "store.db"),

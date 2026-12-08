@@ -8,11 +8,11 @@ const saved = { ...process.env }
 // cli-base's setup already gave this file a fresh TMPDIR and HOME, a keyring that throws and no network, and points
 // every folder and store variable at them (WC-TEST-1, WC-STORE-14). The config folder is set only because tests
 // write into it by name.
-process.env.MAIL_CONFIG_DIR = join(tmpdir(), "config")
-process.env.MAIL_NO_UPDATE_CHECK = "1"
-process.env.MAIL_TEST_ARGV_LOG = ARGV_LOG
-delete process.env.MAIL_PROFILE
-delete process.env.MAIL_READ_ONLY
+process.env.WCMAIL_CONFIG_DIR = join(tmpdir(), "config")
+process.env.WCMAIL_NO_UPDATE_CHECK = "1"
+process.env.WCMAIL_TEST_ARGV_LOG = ARGV_LOG
+delete process.env.WCMAIL_PROFILE
+delete process.env.WCMAIL_READ_ONLY
 delete process.env.AI_AGENT
 delete process.env.CLAUDECODE
 

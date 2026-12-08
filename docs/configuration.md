@@ -14,7 +14,7 @@ A profile made by `session start` also holds the mailbox: `address`, `login` (wh
 `imap_port`, `imap_security` (`tls` or `starttls`), `auth` (`app-password`; a profile saved without it signs in with an
 app password too) and `folders` (the folders `sync` reads). `smtp_host`, `smtp_port` and `smtp_security` name the
 server `messages send` submits to; set them only for a provider the [built-in list](providers.md) does not know. The app password is not
-a setting: it lives in the keyring, or in `MAIL_PASSWORD` for a run that has no keyring. Nor is an OAuth sign-in: its
+a setting: it lives in the keyring, or in `WCMAIL_PASSWORD` for a run that has no keyring. Nor is an OAuth sign-in: its
 tokens live in the keyring too.
 
 `aliases` lists your other addresses on this mailbox, the ones you also send from (`config set aliases
@@ -45,7 +45,7 @@ in days, weeks or years (`90d`, `12w`, `1y`), or a date (`2025-01-01`, from loca
 `microsoft_client_id` is the Microsoft app that Outlook.com and Microsoft 365 sign in with, when you use your own instead
 of WireCat's. Set it once for every profile with `config set --defaults microsoft_client_id` and the app's id; how to get an
 id is in [register a Microsoft app](oauth-microsoft.md). `google_client_id` does the same for Gmail over OAuth; its
-secret comes from `MAIL_GOOGLE_CLIENT_SECRET`, never the file. `MAIL_MICROSOFT_CLIENT_ID` and `MAIL_GOOGLE_CLIENT_ID`
+secret comes from `WCMAIL_GOOGLE_CLIENT_SECRET`, never the file. `WCMAIL_MICROSOFT_CLIENT_ID` and `WCMAIL_GOOGLE_CLIENT_ID`
 win over both settings for one run, and `--client-file` wins over everything for Gmail. A profile already signed in
 keeps refreshing with the app it signed in with. `mail doctor` shows each profile's app under `oauth_client`.
 
@@ -62,7 +62,7 @@ and others). Every WireCat CLI shares that list. `mail` ignores them.
 
 `permissions` decides what a command may do for this profile: `allow`, `ask`, `readonly` or `deny`, per permission
 key. Over MCP there is no one to ask, so `ask` lets the command run: only `deny` or `readonly` stops an agent. Mail to other people is the one
-exception, described under sending. `MAIL_READ_ONLY=1` refuses every write, whatever
+exception, described under sending. `WCMAIL_READ_ONLY=1` refuses every write, whatever
 the permissions say, but one: `rules add --sender` or `--list-id` with `--do envelope`, for a sender or list that has
 no rule yet, which wcat's scheduled mail triage runs. It is recorded with `source: agent` (`rules list source:agent`);
 a replaced rule, `--domain`, `--filter`, `--kind`, any other action and a tag stay refused, as do `rules remove`,

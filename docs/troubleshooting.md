@@ -18,7 +18,7 @@ then run your command again. If it works, the fix held.
 | What you see | What to do |
 | --- | --- |
 | `mail` is not found | Open a new terminal, and check that npm's global folder is on `PATH`. |
-| "name a profile" | Put the profile first, as in `mail personal folders list`, or set `MAIL_PROFILE`. |
+| "name a profile" | Put the profile first, as in `mail personal folders list`, or set `WCMAIL_PROFILE`. |
 | The settings file does not read | `doctor` lists every problem in the file under `config.issues`. Run the `config unset` each one gives, or fix the file by hand. |
 | `doctor` lists `files.problems` | Other users of the computer can read `config.json` or enter its folder. Run each `chmod` that `doctor` prints after "to make it private:". `doctor` never changes a file mode itself. |
 
@@ -26,7 +26,7 @@ then run your command again. If it works, the fix held.
 
 | What you see | What to do |
 | --- | --- |
-| "no app password for profile" | Run `mail personal session start`, or set `MAIL_PASSWORD` for one run. |
+| "no app password for profile" | Run `mail personal session start`, or set `WCMAIL_PASSWORD` for one run. |
 | "the mail server refused the login" | The app password is wrong, or IMAP and app passwords are off. The steps for every provider are in [prepare the mailbox](providers.md). Yandex also needs 2 to 3 hours after a new app password. Then `session start` again. |
 | "could not reach the OS keyring" | The keyring is locked or no secret service runs. The password was kept in a private file instead (`credential_storage: "file"`). Unlock the keyring and run `session start` again to move it back. |
 | "refused the OAuth token from this sign-in" | The browser sign-in worked, but the mail server refused the new token. On Outlook.com, IMAP is off by default: open Settings (the cog), "Mail", "Forwarding and IMAP", turn on "Let devices and apps use IMAP", click "Save", then `session start` again. On Microsoft 365, IMAP may be off for the mailbox; ask an admin. |
@@ -47,7 +47,7 @@ then run your command again. If it works, the fix held.
 
 | What you see | What to do |
 | --- | --- |
-| A write is refused | The profile's permissions or `MAIL_READ_ONLY` stop it; see [settings](configuration.md#permissions). |
+| A write is refused | The profile's permissions or `WCMAIL_READ_ONLY` stop it; see [settings](configuration.md#permissions). |
 | `confirmation_required` (exit 7) | A deletion or a change of many waits for an answer, and no terminal can give one. Run the command again with `--yes`, as `next` shows. |
 | An agent's mail to someone else is refused | Over MCP an agent mails only you until you set `permissions.messages.send.others` yourself. |
 | "Microsoft refused the OAuth login for sending" | Reading works but sending does not: "Authenticated SMTP" is off for the Microsoft 365 mailbox, often through security defaults. An admin turns it on per mailbox. |

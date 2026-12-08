@@ -68,12 +68,12 @@ try {
     ...process.env,
     NODE_OPTIONS: "",
     HOME: temp,
-    MAIL_CONFIG_DIR: join(temp, "config"),
-    MAIL_STATE_DIR: join(temp, "state"),
-    MAIL_CACHE_DIR: join(temp, "cache"),
+    WCMAIL_CONFIG_DIR: join(temp, "config"),
+    WCMAIL_STATE_DIR: join(temp, "state"),
+    WCMAIL_CACHE_DIR: join(temp, "cache"),
     WIRECAT_STATE_DIR: join(temp, "wirecat"),
     MESSAGING_STORE: join(temp, "never-owner.db"),
-    MAIL_NO_UPDATE_CHECK: "1",
+    WCMAIL_NO_UPDATE_CHECK: "1",
     // A moved run still reads the owner's keyring entry; `disabled:`, since an unset variable falls back to the bus.
     DBUS_SESSION_BUS_ADDRESS: "disabled:",
   }

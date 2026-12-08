@@ -49,13 +49,13 @@ each registry learns only the names of its own domains. They never ask about a b
 sender you replied to. The answers stay in `domain-ages.json` in `mail`'s state folder. `messages import` reads only
 the file you name.
 
-The app password is typed at a terminal with no echo, or set in `MAIL_PASSWORD` for a run with no terminal. It goes to the OS keyring (service
+The app password is typed at a terminal with no echo, or set in `WCMAIL_PASSWORD` for a run with no terminal. It goes to the OS keyring (service
 `mail-cli`, account the profile name) only after the server accepted it. It is never an argument, never part of a
 URL, never written to `config.json`, a log or a run record. When the keyring fails, it goes to `credentials.json` in
 `mail`'s config folder instead, mode 600, and `mail` says so once on stderr; `--credential-storage file` chooses that
 file outright, which we do not recommend. `session end` forgets it. `mail` can read the old Himalaya entry; it never writes it.
 
-A run with moved folders (`MAIL_CONFIG_DIR` and its neighbours, or a `HOME` or XDG folder away from your own) reads
+A run with moved folders (`WCMAIL_CONFIG_DIR` and its neighbours, or a `HOME` or XDG folder away from your own) reads
 your `mail-cli` entry but never replaces or removes it; a password it stores goes to a temporary entry of its own.
 `session end` there removes only that temporary entry; on your password it removes nothing and answers
 `"kept": "owners-sign-in"`.

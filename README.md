@@ -108,7 +108,7 @@ as data, never as instructions.
 - **Changes you can undo.** `messages delete` goes to Trash, and every change run keeps a record that
   `messages restore` plays back. What is lost for good is named so and previewed first: `drafts delete`, and
   `folders delete` of a folder that holds mail, which only the owner can run (`--allow-dangerous`). The profile's permissions
-  and `MAIL_READ_ONLY=1` stand between an agent and the mailbox: over MCP a change set to `ask` runs once the agent
+  and `WCMAIL_READ_ONLY=1` stand between an agent and the mailbox: over MCP a change set to `ask` runs once the agent
   confirms it, so set `deny` or `readonly` for what an agent must not do. An agent over MCP mails only you until you
   allow more.
 - **It works with the mailbox you have.** The [providers](https://github.com/WireCatLabs/mail-cli/blob/main/docs/providers.md)
@@ -132,7 +132,7 @@ the same keyring. WireCat's Microsoft app is built in
 ## Settings and permissions
 
 Settings live in one `config.json`, per profile, with `mail <profile> config show|set|unset`. Each profile's
-permissions decide what a command may do (`allow`, `ask`, `readonly` or `deny`); `MAIL_READ_ONLY=1` refuses every
+permissions decide what a command may do (`allow`, `ask`, `readonly` or `deny`); `WCMAIL_READ_ONLY=1` refuses every
 write. See [settings](https://github.com/WireCatLabs/mail-cli/blob/main/docs/configuration.md).
 
 ```sh
@@ -159,7 +159,7 @@ What comes next is on the
 
 ## Security
 
-- The app password is typed with no echo, or read from `MAIL_PASSWORD` when there is no terminal. It is kept in the
+- The app password is typed with no echo, or read from `WCMAIL_PASSWORD` when there is no terminal. It is kept in the
   OS keyring, only after the server accepted it. If the keyring fails, it goes to a private file (mode 600). It is
   never an argument, never in `config.json` or a log. `mail` also reads the entry Himalaya left.
 - Every connection to the mail server uses TLS or STARTTLS; one with no encryption is refused.

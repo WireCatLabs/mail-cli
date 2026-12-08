@@ -195,7 +195,7 @@ describe("drafts on an IMAP server", () => {
     const all = folders()
     const { mail } = await harness({ folders: all })
     const locked = await mail(["ya", "drafts", "create", "--to", "anna@example.com", "Hi", "--json"], {
-      env: { MAIL_READ_ONLY: "1" },
+      env: { WCMAIL_READ_ONLY: "1" },
     })
     expect(JSON.parse(locked.err).error.code).toBe("permission_error")
     expect((await mail(["ya", "config", "set", "permissions.drafts", "deny", "--json"])).code).toBe(0)

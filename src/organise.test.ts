@@ -82,8 +82,8 @@ const harness = async (given: Partial<FakeOptions> & { provider?: string } = {})
   const keyring = memoryKeyring()
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    MAIL_CONFIG_DIR: mkdtempSync(join(tmpdir(), "config-")),
-    MAIL_STATE_DIR: mkdtempSync(join(tmpdir(), "state-")),
+    WCMAIL_CONFIG_DIR: mkdtempSync(join(tmpdir(), "config-")),
+    WCMAIL_STATE_DIR: mkdtempSync(join(tmpdir(), "state-")),
     MEMO_STATE_DIR: mkdtempSync(join(tmpdir(), "memo-state-")),
     WCAT_STATE_DIR: mkdtempSync(join(tmpdir(), "wcat-state-")),
     MESSAGING_STORE: join(mkdtempSync(join(tmpdir(), "store-")), "wirecat.db"),
@@ -93,7 +93,7 @@ const harness = async (given: Partial<FakeOptions> & { provider?: string } = {})
     const { password, env: more, ...rest } = extra
     return {
       tty: false,
-      env: { ...env, ...(password === undefined ? {} : { MAIL_PASSWORD: password }), ...more },
+      env: { ...env, ...(password === undefined ? {} : { WCMAIL_PASSWORD: password }), ...more },
       keyring,
       himalaya: async () => undefined,
       discovery: { mx: async () => ["mx.yandex.net"], fetch: async () => new Response("", { status: 404 }) },
@@ -336,7 +336,7 @@ describe("messages move, copy and delete on an IMAP server", () => {
     expect(deleted.writes.map(({ folder }: { folder: string }) => folder).sort()).toEqual(["Archive", "INBOX"])
     const ids = deleted.writes.map(({ operation_id }: { operation_id: string }) => operation_id)
     expect(new Set(ids).size).toBe(2)
-    const state = env.MAIL_STATE_DIR as string
+    const state = env.WCMAIL_STATE_DIR as string
     const written = () =>
       readdirSync(state, { recursive: true })
         .map((name) => join(state, String(name)))
@@ -537,7 +537,7 @@ describe("the write guard", () => {
   it("refuses every write under the read-only lock and sends nothing", async () => {
     const { mail, refOf, commands } = await harness()
     const ref = await refOf("lunch")
-    const refused = await mail(["ya", "messages", "mark-read", ref, "--json"], { env: { MAIL_READ_ONLY: "1" } })
+    const refused = await mail(["ya", "messages", "mark-read", ref, "--json"], { env: { WCMAIL_READ_ONLY: "1" } })
     expect(refused.code).not.toBe(0)
     expect(JSON.parse(refused.err).error.code).toBe("permission_error")
     expect(commands().some((line) => line.startsWith("UID STORE"))).toBe(false)
@@ -555,7 +555,7 @@ describe("the write guard", () => {
     expect(commands().some((line) => line.startsWith("UID MOVE"))).toBe(false)
     expect((await mail(["ya", "messages", "move", ref, "--folder", "Archive", "--yes", "--json"])).code).toBe(0)
 
-    const state = resolvePaths({ appName: "mail-cli", prefix: "MAIL", env }).state
+    const state = resolvePaths({ appName: "mail-cli", prefix: "WCMAIL", env }).state
     const journals = readdirSync(state, { recursive: true })
       .map(String)
       .filter((name) => name.includes("sends") && statSync(join(state, name)).isFile())
@@ -690,7 +690,7 @@ describe("messages delete --rules", () => {
     mkdirSync(dirname(marker), { recursive: true })
     writeFileSync(marker, JSON.stringify({ at: new Date().toISOString() }))
     const timed = await mail(["ya", "messages", "delete", "--rules", "--yes", "--json"], {
-      env: { MAIL_SCHEDULED: "cleanup" },
+      env: { WCMAIL_SCHEDULED: "cleanup" },
     })
     expect(JSON.parse(timed.err).error).toMatchObject({ code: "permission_error", reason: "mail.cleanup-scheduled" })
     expect(folders[2]?.messages).toHaveLength(0)

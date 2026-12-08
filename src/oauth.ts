@@ -98,11 +98,11 @@ const googleCodec: TokenCodec = {
 }
 
 /**
- * The Google app a Gmail sign-in uses: `--client-file`, `MAIL_GOOGLE_CLIENT_ID` (with `MAIL_GOOGLE_CLIENT_SECRET`),
+ * The Google app a Gmail sign-in uses: `--client-file`, `WCMAIL_GOOGLE_CLIENT_ID` (with `WCMAIL_GOOGLE_CLIENT_SECRET`),
  * the profile's `google_client_id`, then WireCat's app (WC-SECR-25).
  */
 export const googleClient = (env: NodeJS.ProcessEnv, mailbox: Mailbox, file?: string, platform = process.platform) =>
-  googleApp({ env, prefix: "MAIL", clientFile: file, configClientId: mailbox.googleClientId, platform })
+  googleApp({ env, prefix: IDENTITY.envPrefix, clientFile: file, configClientId: mailbox.googleClientId, platform })
 
 /** The sign-in hosts only, through the network or the fetch a test hands in. */
 export const signInFetch = (fetcher?: typeof fetch): typeof fetch =>
@@ -138,11 +138,11 @@ export const googleAddress = async (accessToken: string, fetcher?: typeof fetch,
 }
 
 /**
- * The Microsoft app a sign-in uses: `MAIL_MICROSOFT_CLIENT_ID`, the profile's `microsoft_client_id`, then WireCat's
+ * The Microsoft app a sign-in uses: `WCMAIL_MICROSOFT_CLIENT_ID`, the profile's `microsoft_client_id`, then WireCat's
  * public client (WC-SECR-25). Only the owner sets the key (OWNER_ONLY).
  */
 export const microsoftClient = (env: NodeJS.ProcessEnv, mailbox: Mailbox) =>
-  microsoftApp({ env, prefix: "MAIL", configClientId: mailbox.microsoftClientId })
+  microsoftApp({ env, prefix: IDENTITY.envPrefix, configClientId: mailbox.microsoftClientId })
 
 const paths = (env: NodeJS.ProcessEnv) => resolvePaths({ appName: IDENTITY.appName, prefix: IDENTITY.envPrefix, env })
 
