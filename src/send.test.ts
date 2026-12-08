@@ -741,7 +741,7 @@ describe("attachments list and download", { timeout: 20_000 }, () => {
     try {
       const saved = await answered(
         client.callTool({
-          name: "mail_write",
+          name: "mail_read",
           arguments: {
             command: "attachments download",
             arguments: { message: ref, attachment: ["2"], output_dir: out },

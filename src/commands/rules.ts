@@ -7,6 +7,7 @@ import {
   answerEntity,
   baseContext,
   dateWindow,
+  destroysLocalData,
   environmentOf,
   grantsAuthority,
   itemOf,
@@ -388,9 +389,11 @@ const LONGER_TIMEOUT = "30m"
 
 const STOP_CODES = { requests: "rate_limited", deadline: "timeout", cancelled: "cancelled" } as const
 
+// It drops the stored text and attachments of matching mail, which may be the only copy once the mailbox lost it, so
+// a readonly level and mail_read refuse it (owner, 2026-12-08).
 const applyCommand = () =>
   answerEntity(
-    annotate(new Command("apply"), {
+    annotate(destroysLocalData(new Command("apply")), {
       effects: LOCAL_WRITE,
       // A large mailbox takes minutes to list; the run stops before its deadline, keeps what it did and gives a
       // --cursor to go on (WC-LIFE-10, WC-LIFE-16), so an MCP call answers before the client gives up.

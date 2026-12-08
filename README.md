@@ -136,7 +136,7 @@ permissions decide what a command may do (`allow`, `ask`, `readonly` or `deny`);
 write. See [settings](https://github.com/WireCatLabs/mail-cli/blob/main/docs/configuration.md).
 
 ```sh
-mail personal config set permissions.sync readonly   # this profile cannot sync
+mail personal config set permissions.sync deny       # this profile cannot sync
 mail personal config show                            # every setting and where it came from
 ```
 
