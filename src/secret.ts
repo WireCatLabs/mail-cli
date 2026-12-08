@@ -14,7 +14,7 @@ export const secretToolLookup: LookupHimalaya = (account) =>
     execFile(
       "secret-tool",
       ["lookup", "service", "himalaya", "account", account],
-      { timeout: 5000, maxBuffer: 64 * 1024, encoding: "utf8" },
+      { timeout: 5000, maxBuffer: 64 * 1024, encoding: "utf8", windowsHide: true },
       (error, stdout) => resolve(error ? undefined : stdout.replace(/\r?\n$/, "") || undefined),
     )
   })
