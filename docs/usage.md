@@ -384,7 +384,8 @@ the mailbox. The profile's permissions decide what runs; see [settings](configur
 Over MCP nobody can answer a question, so a change set to `ask` runs without asking you. A deletion or a change of
 many emails is still a preview first, and it runs as soon as the agent repeats it with `--yes`. To keep an agent from
 deleting mail, set `mail personal config set permissions.messages.delete deny` before you connect it, or
-`permissions.messages readonly` to stop every change. Mail to anyone but you stays refused until you open
+`permissions.messages readonly` to stop every change on the mail server. Tags, exports and attachment downloads
+still run, since they change only this computer. Mail to anyone but you stays refused until you open
 `messages.send.others` yourself.
 
 For ChatGPT and Claude in the browser,
