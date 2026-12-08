@@ -4,6 +4,7 @@
   "ignorePaths": ["docs/commands.md", "docs/dev/**"],
   "words": [
     "Ollama",
+    "embeddinggemma",
     "Telemost",
     "DMARC",
     "Fastmail",

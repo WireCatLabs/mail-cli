@@ -2,6 +2,16 @@
 
 Notable changes to `@wirecat/mail-cli`. One section per version, newest first.
 
+## 0.44.1 — 08.12.2026
+
+### Fixed
+
+- **embeddinggemma-gpu is the default search model.** After `models download embeddinggemma-gpu`, a store moves to it
+  one part per sync, and mail no longer adds vectors of the old model to a store that wcat already moved. From
+  cli-core 3.17.4.
+- **`doctor` says why `profiles` is empty while a profile is signed in**, and names `mail session list` for the
+  signed-in ones. From cli-core 3.17.3.
+
 ## 0.44.0 — 08.12.2026
 
 ### Added
