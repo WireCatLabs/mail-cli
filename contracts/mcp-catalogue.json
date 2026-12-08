@@ -11,7 +11,7 @@
   "rules list": "read",
   "rules add": "write",
   "rules remove": "write",
-  "rules apply": "read",
+  "rules apply": "write",
   "rules export": "read",
   "rules import": "write",
   "status": "read",

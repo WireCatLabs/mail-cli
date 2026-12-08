@@ -412,7 +412,7 @@ describe("rules", () => {
       const { client, close } = await mcpClient(options({ data: () => {}, diagnostic: () => {} }, { more }), [], "ya")
       try {
         return await answered(
-          client.callTool({ name: "mail_read", arguments: { command: "rules apply", arguments: { yes: true } } }),
+          client.callTool({ name: "mail_write", arguments: { command: "rules apply", arguments: { yes: true } } }),
         )
       } finally {
         expect(await close()).toBe(0)
@@ -425,6 +425,16 @@ describe("rules", () => {
 
     const called = await serve({ MAIL_TIMEOUT: "4s" })
     expect(called.isError, JSON.stringify(called.content)).not.toBe(true)
+    const { client, close } = await mcpClient(options({ data: () => {}, diagnostic: () => {} }), [], "ya")
+    try {
+      const read = await answered(
+        client.callTool({ name: "mail_read", arguments: { command: "rules apply", arguments: { yes: true } } }),
+      )
+      expect(read.isError).toBe(true)
+      expect(JSON.stringify(read.content)).toContain("mail_write")
+    } finally {
+      expect(await close()).toBe(0)
+    }
     const text = JSON.stringify(called.content)
     expect(text).toContain('\\"state\\":\\"partial\\"')
     expect(text).toContain('\\"cursor\\"')
@@ -468,7 +478,7 @@ describe("rules", () => {
     try {
       for (const args of [{ yes: true }, { yes: true, cursor }]) {
         const called = await client.callTool({
-          name: "mail_read",
+          name: "mail_write",
           arguments: { command: "rules apply", arguments: args },
         })
         const answer = called.structuredContent as { item: { state: string }; next: object[] }
