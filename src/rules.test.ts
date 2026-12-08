@@ -412,7 +412,7 @@ describe("rules", () => {
       const { client, close } = await mcpClient(options({ data: () => {}, diagnostic: () => {} }, { more }), [], "ya")
       try {
         return await answered(
-          client.callTool({ name: "mail_write", arguments: { command: "rules apply", arguments: { yes: true } } }),
+          client.callTool({ name: "mail_read", arguments: { command: "rules apply", arguments: { yes: true } } }),
         )
       } finally {
         expect(await close()).toBe(0)
@@ -468,7 +468,7 @@ describe("rules", () => {
     try {
       for (const args of [{ yes: true }, { yes: true, cursor }]) {
         const called = await client.callTool({
-          name: "mail_write",
+          name: "mail_read",
           arguments: { command: "rules apply", arguments: args },
         })
         const answer = called.structuredContent as { item: { state: string }; next: object[] }
