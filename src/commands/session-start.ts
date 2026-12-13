@@ -256,8 +256,8 @@ export const sessionStartCommand = () =>
     .option("--method <method>", "how a new profile signs in: oauth or app-password (default: what the provider takes)")
     .option(
       "--credential-storage <storage>",
-      "where the password is kept: keyring (the default, which falls back to a private file by itself when no " +
-        "keyring works), or file, not recommended",
+      "where the password is kept: keyring only (a locked keyring is an error) or file only, not recommended; " +
+        "left out, the keyring with a private file behind it",
       "keyring",
     )
     .action(async function (
