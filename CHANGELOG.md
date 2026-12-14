@@ -2,6 +2,14 @@
 
 Notable changes to `@wirecat/mail-cli`. One section per version, newest first.
 
+## 0.48.1 — 14.12.2026
+
+### Fixed
+
+- **A schedule under systemd survives a Node or package-manager upgrade** (cli-core 3.22.2). The unit named the
+  versioned Node and package folders, which the next upgrade removes, and then failed before `mail` ran. It now starts
+  the installer's program link on `PATH`, which an upgrade rewrites.
+
 ## 0.48.0 — 13.12.2026
 
 ### Changed — may break callers
