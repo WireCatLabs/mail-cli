@@ -310,6 +310,7 @@ export const syncCommand = (): Command =>
                     timeout,
                     folder: args.folder?.length ? args.folder : undefined,
                     rescan: unthreaded ? true : undefined,
+                    attachments: args.attachments,
                     max_attachment_mb: args.maxAttachmentMb,
                   }).filter(([, value]) => value !== undefined),
                 ),

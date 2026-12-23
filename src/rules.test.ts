@@ -695,3 +695,29 @@ describe("--filter, --do and Gmail filters", () => {
     expect(() => rulesFileOf(JSON.stringify(["no"]), "rules.json", "rules export")).toThrow(/no rules list/)
   })
 })
+
+describe("a rule's --filter", () => {
+  const FIELDS: [field: string, one: string, other: string][] = [
+    ["from", "ann@example.com", "bob@example.com"],
+    ["to", "ann@example.com", "bob@example.com"],
+    ["older", "30d", "60d"],
+    ["larger", "1MB", "2MB"],
+    ["label", "Work", "Home"],
+    ["score", "10", "20"],
+  ]
+  for (const [field, one, other] of FIELDS)
+    it(`refuses two values of ${field}:, since a rule holds one`, () => {
+      expect(() => filterMatch(`${field}:${one} ${field}:${other}`)).toThrow(`${field}: is given twice`)
+      expect(filterMatch(`${field}:${one} ${field}:${one}`)).toEqual(filterMatch(`${field}:${one}`))
+    })
+
+  it("joins the words of several subjects and takes different conditions of one field", () => {
+    expect(filterMatch("subject:big subject:sale is:unread is:bulk from:shop.example from:news")).toEqual({
+      subject: "big sale",
+      unread: true,
+      bulk: true,
+      domain: "shop.example",
+      from_contains: "news",
+    })
+  })
+})

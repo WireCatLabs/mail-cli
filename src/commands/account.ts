@@ -83,6 +83,7 @@ const mailAccountInspect = v.strictObject({
   bytes: v.number(),
   sent: v.number(),
   without_headers: v.number(),
+  unreadable: v.number(),
   groups: v.number(),
   items: v.array(
     v.strictObject({
@@ -164,6 +165,7 @@ const inspectCommand = () =>
         `${IDENTITY.command} gm account inspect`,
         `${IDENTITY.command} gm account inspect --since-time 2025-01-01 --limit 20 --domain-age`,
       ],
+      partial: true,
     }),
     "mail_account_inspect",
     mailAccountInspect,
@@ -206,14 +208,22 @@ const inspectCommand = () =>
       const since = zone === undefined ? new Date(0) : sinceOf(args.sinceTime, zone, Date.now())
       const started = Date.now()
       const { backend } = await openMail(context)
-      const { folders, items } = await closing(backend, () =>
+      const { folders, items, unreadable } = await closing(backend, () =>
         baseContext(this, configuration.resolveSettings).run(async () => {
           const defaults = providerFor(address, host)?.sync ?? DEFAULT_SYNC
           const folders = await foldersFor(args.folder, configured, defaults, () => backend.folderList())
           const listed = new Map<string, Listed>()
-          for (const folder of folders)
-            for (const item of await backend.list(since, folder, { headers: true })) listed.set(item.messageId, item)
-          return { folders, items: [...listed.values()] }
+          let unreadable = 0
+          for (const folder of folders) {
+            const searched = await backend.search?.(since, folder)
+            const found = await backend.list(since, folder, { headers: true, ...(searched ? { searched } : {}) })
+            for (const item of found) listed.set(item.messageId, item)
+            const got = new Set(found.map(({ uid }) => uid))
+            const missing = searched?.uids.filter((uid) => !got.has(uid)) ?? []
+            // One that left the folder since the search is not unreadable.
+            unreadable += (await backend.present?.(missing, folder))?.length ?? missing.length
+          }
+          return { folders, items: [...listed.values()], unreadable }
         }),
       )
       let probe = probeMail(items, args.limit, knownAges(context.env))
@@ -226,6 +236,9 @@ const inspectCommand = () =>
         )
         probe = probeMail(items, args.limit, knownAges(context.env))
       }
+      const { warn } = outputFor(this).renderer
+      if (unreadable) warn(`the server did not give the headers of ${unreadable} emails, so the groups leave them out`)
+      if (lookups?.failed) warn(`${lookups.failed} domains could not be looked up; run it again later to ask them`)
       const seconds = Math.round((Date.now() - started) / 100) / 10
       renderAnswer(
         this,
@@ -238,6 +251,7 @@ const inspectCommand = () =>
             bytes: probe.bytes,
             sent: probe.sent,
             without_headers: probe.withoutHeaders,
+            unreadable,
             groups: probe.groups,
             items: probe.items.map((group) => ({
               from: group.from,
@@ -258,7 +272,15 @@ const inspectCommand = () =>
             ...(lookups === undefined ? {} : { domain_lookups: lookups }),
             seconds,
           },
-          zone === undefined ? {} : { meta: { timezone: zone, window: { since: since.toISOString() } } },
+          {
+            meta: {
+              complete: unreadable === 0,
+              ...(unreadable
+                ? { issues: [{ code: "invalid_response", reason: "mail.unreadable", source: "inspect" }] }
+                : {}),
+              ...(zone === undefined ? {} : { timezone: zone, window: { since: since.toISOString() } }),
+            },
+          },
         ),
         () => probeText(probe, seconds, zone),
       )
