@@ -143,6 +143,8 @@ Claims about our code cite the file. The imapflow notes were read in imapflow 2.
   change that leaves the store behind fails there. A deletion is marked once the last copy of the email went.
 - **A restore names a sync instead of reading the mail itself** (agent decision, 2026-12-23). A deletion drops the text
   from the store, and reading up to 5,000 emails again inside a restore could outlast its deadline; the sync resumes.
+- **An export file is named after its folder, with a number only on a clash** (agent decision, 2026-12-23). Escaping
+  every name would be reversible but would rename the files of every export made so far; the journal keeps the name.
 
 ## Open questions for the owner
 

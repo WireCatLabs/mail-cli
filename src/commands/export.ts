@@ -5,6 +5,7 @@ import type { NextStep } from "@wirecat/cli-base/standards"
 import {
   answerEntity,
   baseContext,
+  deadlineMargin,
   environmentOf,
   FETCH,
   type FolderEmail,
@@ -20,9 +21,10 @@ import { Command, Option } from "commander"
 import * as v from "valibot"
 import { configuration } from "../config.js"
 import type { ExportFormat } from "../export/format.js"
-import { doneKey, openJournal } from "../export/journal.js"
+import { doneIdKey, doneKey, openJournal } from "../export/journal.js"
 import { type Written, writeBatch } from "../export/write.js"
 import { IDENTITY } from "../identity.js"
+import { serverId } from "../mail/locate.js"
 import { DEFAULT_SYNC, providerFor } from "../providers.js"
 import { openMailStore, storedAccountOf } from "../store.js"
 import { closing, contextOf, openMail, refuseOffline, repeatable } from "./context.js"
@@ -53,6 +55,8 @@ const mailExport = v.strictObject({
   exported: v.number(),
   already_exported: v.number(),
   not_on_server: v.number(),
+  not_located: v.number(),
+  in_other_folders: v.number(),
   unreadable: v.number(),
   complete: v.boolean(),
   hint: v.optional(v.string()),
@@ -61,7 +65,9 @@ const mailExport = v.strictObject({
 interface Pending {
   folder: string
   validity: string
-  email: FolderEmail
+  email: Pick<FolderEmail, "uid" | "receivedAt" | "read" | "flagged">
+  /** Gmail's own id, by which the server was asked for it. */
+  id?: string
 }
 
 export const exportLeaf = (): Command =>
@@ -106,7 +112,7 @@ export const exportLeaf = (): Command =>
     )
     .option(
       "--max-pages <pages>",
-      "at most this many requests to the mail server in this run; as many as fit the deadline if not given",
+      "read messages in at most this many requests to the mail server; as many as fit the deadline if not given",
       positiveCount("--max-pages"),
     )
     .option("--resume", "go on with the export already in the folder, skipping what it holds")
@@ -114,8 +120,9 @@ export const exportLeaf = (): Command =>
     .addHelpText(
       "after",
       "\nWhat is written: the original bytes of each message, in each folder it is filed in, with its read and starred " +
-        "state in the Maildir file name. A message the server no longer has is counted as not_on_server, and one the " +
-        "store has no UID for (sync again) the same way. Gmail files a message under All Mail and INBOX both: pass " +
+        "state in the Maildir file name. A message the server no longer has is counted as not_on_server, one the " +
+        "store has no UID for as not_located (sync again), and one filed only in folders this export does not read as " +
+        "in_other_folders. Gmail files a message under All Mail and INBOX both: pass " +
         "--folder to export one. Without --resume or --replace a folder with something in it is refused.",
     )
     .action(async function (this: Command, query: string[], args: ExportFlags) {
@@ -158,10 +165,14 @@ export const exportLeaf = (): Command =>
                 `no mail is stored yet; run \`${IDENTITY.command} ${context.profile} sync\` first`,
               )
             const located = new Map<string, Map<string, Pending[]>>()
+            /** Per folder, the UIDs whose mail is neither exported nor found yet: with none left, nobody is asked. */
+            const unknown = new Map<string, Set<number>>()
             for (const folder of folders) {
               const searched = await backend.search?.(new Date(0), folder)
               const validity = searched?.validity
               if (!validity) continue
+              const uids = searched.uids.map(Number)
+              unknown.set(folder, new Set(uids.filter((uid) => !journal.done.has(doneKey(folder, validity, uid)))))
               const byMessage = new Map<string, Pending[]>()
               for (const email of await store.mail.folderEmails(stored.id, folder, validity)) {
                 const list = byMessage.get(email.externalId)
@@ -176,6 +187,8 @@ export const exportLeaf = (): Command =>
             let already = 0
             let absent = 0
             let unreadable = 0
+            let unlocated = 0
+            let elsewhere = 0
             let exported = 0
             let stopped: "requests" | "deadline" | "cancelled" | "limit" | undefined
             let more = false
@@ -215,6 +228,7 @@ export const exportLeaf = (): Command =>
                     read: entry.email.read,
                     flagged: entry.email.flagged,
                     raw,
+                    ...(entry.id === undefined ? {} : { id: entry.id }),
                   })
                   byFolder.set(entry.folder, group)
                 }
@@ -234,6 +248,49 @@ export const exportLeaf = (): Command =>
                 }
               }
               return true
+            }
+
+            // A lookup is no request of --max-pages: with a limit of 1 no message would ever be read after it.
+            const late = () => {
+              const { deadline, signal } = context.environment
+              const end = deadline?.()
+              if (signal?.aborted) return "cancelled"
+              return end && Date.now() > end.endsAt - deadlineMargin(end) ? "deadline" : undefined
+            }
+
+            /** Gmail's mail has no UID in the store, but the server finds it by its own id. False: no time is left. */
+            const findOnServer = async (ids: string[]): Promise<boolean> => {
+              const { writes } = backend
+              if (!writes) return true
+              for (const folder of folders) {
+                const known = located.get(folder) ?? new Map<string, Pending[]>()
+                located.set(folder, known)
+                const emailIds = ids.filter(
+                  (id) => serverId(id) && !known.has(id) && !journal.doneIds.has(doneIdKey(folder, id)),
+                )
+                const left = unknown.get(folder)
+                if (emailIds.length === 0 || !left?.size) continue
+                stopped = late()
+                if (stopped) return false
+                const { validity, uids } = await writes.locate(folder, { emailIds })
+                for (const [id, uid] of uids) {
+                  left.delete(uid)
+                  const email = await store.mail.email(stored.id, id)
+                  if (email === null) continue
+                  const { receivedAt, read, flagged } = email
+                  known.set(id, [{ folder, validity, id, email: { uid, receivedAt, read, flagged } }])
+                }
+              }
+              return true
+            }
+
+            /** Why a matched email has nothing to read: every one is counted, so none is left out unsaid. */
+            const countUnread = async (id: string) => {
+              const email = await store.mail.email(stored.id, id)
+              if (!email?.mailboxes.some(({ externalId, kind }) => kind === null && folders.includes(externalId)))
+                elsewhere++
+              else if (serverId(id)) absent++
+              else unlocated++
             }
 
             const text = query.join(" ")
@@ -259,8 +316,16 @@ export const exportLeaf = (): Command =>
                       nextOffset: offset + PAGE,
                     }
                   })()
+              if (!(await findOnServer(page.items.map(({ id }) => id)))) {
+                more = true
+                break
+              }
               for (const hit of page.items) {
                 matched++
+                const before = folders.filter((folder) => journal.doneIds.has(doneIdKey(folder, hit.id)))
+                already += before.length
+                if (!before.length && !folders.some((folder) => located.get(folder)?.has(hit.id)))
+                  await countUnread(hit.id)
                 for (const folder of folders) {
                   for (const entry of located.get(folder)?.get(hit.id) ?? []) {
                     if (journal.done.has(doneKey(entry.folder, entry.validity, entry.email.uid))) {
@@ -285,7 +350,7 @@ export const exportLeaf = (): Command =>
             }
             if ((stopped === undefined || stopped === "limit") && !(await flush())) more = true
             if (stopped) more = true
-            return { folders, matched, already, absent, unreadable, exported, stopped, more, left: waiting.length }
+            return { folders, matched, already, absent, unlocated, elsewhere, unreadable, exported, stopped, more }
           } finally {
             await store.close()
           }
@@ -320,10 +385,17 @@ export const exportLeaf = (): Command =>
           : "run it again with --resume to go on"
         : result.unreadable > 0
           ? `${result.unreadable} messages could not be read; --resume tries them again`
-          : undefined
+          : result.unlocated > 0
+            ? `the store has no place on the server for ${result.unlocated} messages; run sync --rescan, then this again with --resume`
+            : result.elsewhere > 0
+              ? `${result.elsewhere} matching messages are in other folders; name those with --folder to export them`
+              : undefined
       const issues = [
         ...(result.unreadable > 0
           ? [{ code: "outcome_unknown" as const, reason: "mail.export-unreadable", source: "export" }]
+          : []),
+        ...(result.unlocated > 0
+          ? [{ code: "outcome_unknown" as const, reason: "mail.export-not-located", source: "export" }]
           : []),
         ...(result.stopped && result.stopped !== "limit"
           ? [
@@ -352,8 +424,10 @@ export const exportLeaf = (): Command =>
             exported: result.exported,
             already_exported: result.already,
             not_on_server: result.absent,
+            not_located: result.unlocated,
+            in_other_folders: result.elsewhere,
             unreadable: result.unreadable,
-            complete: !partial && result.unreadable === 0,
+            complete: !partial && issues.length === 0,
             ...(hint ? { hint } : {}),
           },
           { next, meta: { complete: !partial && issues.length === 0, ...(issues.length ? { issues } : {}) } },

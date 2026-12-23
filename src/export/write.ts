@@ -1,12 +1,14 @@
 import { chmod, mkdir, open, rename, stat, writeFile } from "node:fs/promises"
 import { join } from "node:path"
-import { type ExportFormat, maildirDir, maildirName, mboxEntry, mboxFile } from "./format.js"
+import { type ExportFormat, maildirName, mboxEntry } from "./format.js"
 import { cutTo, type ExportJournal } from "./journal.js"
 
 export interface Written {
   folder: string
   validity: string
   uid: number
+  /** Gmail's own id of the message. */
+  id?: string
   receivedAt: number | null
   read: boolean | null
   flagged: boolean | null
@@ -19,8 +21,13 @@ const exists = (path: string): Promise<boolean> =>
     () => false,
   )
 
+const recordOf = (folder: string, validity: string, batch: Written[]) => {
+  const ids = batch.flatMap(({ id }) => (id === undefined ? [] : [id]))
+  return { folder, validity, uids: batch.map(({ uid }) => uid), ...(ids.length ? { ids } : {}) }
+}
+
 const writeMbox = async (root: string, journal: ExportJournal, folder: string, validity: string, batch: Written[]) => {
-  const file = join(root, mboxFile(folder))
+  const file = join(root, journal.place(folder))
   const size = journal.sizes.get(folder)
   if (size !== undefined) await cutTo(file, size)
   const handle = await open(file, size === undefined ? "w" : "a", 0o600)
@@ -31,7 +38,7 @@ const writeMbox = async (root: string, journal: ExportJournal, folder: string, v
     await handle.close()
   }
   await chmod(file, 0o600)
-  await journal.record({ folder, validity, uids: batch.map((one) => one.uid), size: (await stat(file)).size })
+  await journal.record({ ...recordOf(folder, validity, batch), size: (await stat(file)).size })
 }
 
 const writeMaildir = async (
@@ -42,7 +49,7 @@ const writeMaildir = async (
   batch: Written[],
   replace: boolean,
 ) => {
-  const base = join(root, maildirDir(folder))
+  const base = join(root, journal.place(folder))
   for (const part of ["", "cur", "new", "tmp"]) await mkdir(join(base, part), { recursive: true, mode: 0o700 })
   for (const one of batch) {
     const name = maildirName(one.receivedAt, validity, one.uid, one.read, one.flagged)
@@ -53,7 +60,7 @@ const writeMaildir = async (
     await writeFile(scratch, one.raw, { mode: 0o600 })
     await rename(scratch, target)
   }
-  await journal.record({ folder, validity, uids: batch.map((one) => one.uid) })
+  await journal.record(recordOf(folder, validity, batch))
 }
 
 /** Writes one folder's finished messages and only then notes them in the journal, so a crash repeats at most a batch. */
