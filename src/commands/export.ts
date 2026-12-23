@@ -24,7 +24,7 @@ import { doneKey, openJournal } from "../export/journal.js"
 import { type Written, writeBatch } from "../export/write.js"
 import { IDENTITY } from "../identity.js"
 import { DEFAULT_SYNC, providerFor } from "../providers.js"
-import { openMailStore } from "../store.js"
+import { openMailStore, storedAccountOf } from "../store.js"
 import { closing, contextOf, openMail, refuseOffline, repeatable } from "./context.js"
 import { foldersFor } from "./folders.js"
 import { worded } from "./words.js"
@@ -151,7 +151,7 @@ export const exportLeaf = (): Command =>
           const store = await openMailStore(context.env)
           environmentOf(this).trackCloseable?.(store)
           try {
-            const stored = await store.accounts.storedAccount({ provider: "email", account }).catch(() => null)
+            const stored = await storedAccountOf(store, { provider: "email", account })
             if (stored === null)
               throw new CliError(
                 "not_found",

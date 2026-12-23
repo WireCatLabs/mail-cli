@@ -132,6 +132,11 @@ Claims about our code cite the file. The imapflow notes were read in imapflow 2.
   Without MOVE the copy and the removal are sent apart, so "copied, not removed" has its own reason,
   `mail.move-half-done`. The store follows only a confirmed change. `drafts update` is the exception that answers
   success: the new version is saved by then, and an error would invite the caller to save it twice.
+- **After a change the store says what a full rescan would** (agent decision, 2026-12-23).
+  `src/store-follows.test.ts` compares the two after every move, copy, delete, restore and folder change, so a new
+  change that leaves the store behind fails there. A deletion is marked once the last copy of the email went.
+- **A restore names a sync instead of reading the mail itself** (agent decision, 2026-12-23). A deletion drops the text
+  from the store, and reading up to 5,000 emails again inside a restore could outlast its deadline; the sync resumes.
 
 ## Open questions for the owner
 

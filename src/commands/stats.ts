@@ -15,7 +15,7 @@ import { Command, Option } from "commander"
 import * as v from "valibot"
 import { configuration } from "../config.js"
 import { IDENTITY } from "../identity.js"
-import { openMailStore } from "../store.js"
+import { openMailStore, storedAccountOf } from "../store.js"
 import { contextOf } from "./context.js"
 
 const GROUPS = ["sender", "list", "domain"] as const
@@ -65,9 +65,7 @@ const topLeaf = (): Command =>
         const store = await openMailStore(context.env)
         context.environment.trackCloseable?.(store)
         try {
-          const stored = await store.accounts
-            .storedAccount({ provider: "email", account: address.toLowerCase() })
-            .catch(() => null)
+          const stored = await storedAccountOf(store, { provider: "email", account: address.toLowerCase() })
           if (stored === null)
             throw new CliError(
               "not_found",

@@ -17,6 +17,7 @@ import {
   type TagOutcome,
   tagsOf,
 } from "@wirecat/cli-core/mail"
+import { storedAccountOf } from "../../store.js"
 
 export interface RuleEffect {
   rule: MailRule
@@ -155,7 +156,7 @@ export const applyRules = async ({
   }
   const listedBefore = result.listed
   if (effects.length === 0 && !rules.some(({ tags, protected: kept }) => tags?.length || kept)) return result
-  const stored = await store.accounts.storedAccount(key).catch(() => null)
+  const stored = await storedAccountOf(store, key)
   if (stored === null) return result
 
   const full = new Set(

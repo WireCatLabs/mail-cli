@@ -4,12 +4,14 @@ import { appendRestore, type ChangedItem, type ChangeRun, type StepLine } from "
 import { serverId } from "./locate.js"
 import {
   allMailOf,
+  byId,
   type Changer,
+  cameToFolder,
   flagChanges,
   groupBy,
+  leftFolder,
   type Mailbox,
   relabel,
-  storeBox,
   trashOf,
   valuesOf,
 } from "./organise.js"
@@ -29,6 +31,8 @@ export interface RestorePlan {
   /** Changed by the run, and no longer where it left them: restored already, moved by hand, or gone for good. */
   missing: number
   restored: number
+  /** Mail that came back without its text, which only a sync of these folders from `since` on brings to search. */
+  unsaved?: { folders: string[]; since: number | null }
 }
 
 const SYSTEM = new Set(["\\Inbox", "\\Important", "\\Starred", "\\Sent", "\\Drafts", "\\Spam", "\\Trash"])
@@ -54,12 +58,22 @@ const whereNow = async (
   })
   const found = new Map<string, number>()
   const same = given.validity === undefined || given.validity === look.validity
+  const left = new Map(
+    same
+      ? items.flatMap(({ id }) =>
+          valuesOf(new Map(Object.entries(given.uids ?? {})), [id]).map((uid) => [id, uid] as const),
+        )
+      : [],
+  )
+  // The UID it was left under comes first: two copies of one email in Trash have the same Message-ID.
+  const present = await mailbox.writes.state(folder, look.validity, [...left.values()])
   for (const item of items) {
-    const uid = look.uids.get(item.id) ?? (item.mid ? look.uids.get(item.mid) : undefined)
-    const left = same ? given.uids?.[item.id] : undefined
-    if (uid !== undefined) found.set(item.id, uid)
-    else if (left !== undefined && (await mailbox.writes.state(folder, look.validity, [left])).has(left))
-      found.set(item.id, left)
+    const uid = left.get(item.id)
+    if (uid !== undefined && present.has(uid)) found.set(item.id, uid)
+    else {
+      const again = look.uids.get(item.id) ?? (item.mid ? look.uids.get(item.mid) : undefined)
+      if (again !== undefined) found.set(item.id, again)
+    }
   }
   return { validity: look.validity, found }
 }
@@ -89,6 +103,23 @@ const copiesNow = async (
     left.map(([, uid]) => uid),
   )
   return { validity, found: new Map(left.filter(([, uid]) => present.has(uid))) }
+}
+
+/**
+ * Of mail back from Trash, what search has at once: an email with a copy that never went, and an envelope, which has no
+ * text to lose. The text of the rest was dropped with the deletion, so only a sync brings it back.
+ */
+const reviveEnvelopes = async (mailbox: Mailbox, ids: string[]): Promise<string[]> => {
+  const wanted = new Set(ids)
+  const { mail } = mailbox.store
+  const refs = (await mail.emailRefs({ accountId: mailbox.accountId, includeDeleted: true })).filter(({ externalId }) =>
+    wanted.has(externalId),
+  )
+  const envelopes = refs
+    .filter(({ deleted, mailboxes }) => deleted && mailboxes.some(({ kind }) => kind === ENVELOPE))
+    .map(({ externalId }) => externalId)
+  if (envelopes.length) await mail.markRestored(mailbox.accountId, envelopes, mailbox.now())
+  return [...refs.filter(({ deleted }) => !deleted).map(({ externalId }) => externalId), ...envelopes]
 }
 
 /**
@@ -129,6 +160,16 @@ export const restoreRun = async (
   const cameBack = (step: StepLine, ids: string[]) => {
     const key = step.operation_id ?? ""
     restored.set(key, [...(restored.get(key) ?? []), ...ids])
+  }
+  const noteUnsaved = async (folder: string, ids: string[]) => {
+    const { folders = [], since = null } = plan.unsaved ?? {}
+    const times = [since]
+    for (const id of ids) times.push((await mailbox.store.mail.email(mailbox.accountId, id))?.receivedAt ?? null)
+    const known = times.filter((time): time is number => time !== null)
+    plan.unsaved = {
+      folders: [...new Set([...folders, folder])],
+      since: known.length ? known.reduce((one, other) => Math.min(one, other)) : null,
+    }
   }
   // A step can fail after earlier ones changed the mailbox; what came back is recorded, so the next restore skips it.
   try {
@@ -195,12 +236,8 @@ export const restoreRun = async (
         await changer.step({ op: "copy", folder: to, validity, ...undoing(step), items: here }, () =>
           mailbox.writes.expunge(to, validity, uids),
         )
-        await mailbox.store.mail.setMailboxes(
-          mailbox.accountId,
-          [storeBox(to)],
-          new Map(here.map(({ id }) => [id, []])),
-          mailbox.now(),
-        )
+        // By UID: the original may have come to the same folder since, and then the email stays in it.
+        await mailbox.store.mail.forgetLocations(mailbox.accountId, to, validity, uids)
         cameBack(
           step,
           here.map(({ id }) => id),
@@ -216,18 +253,26 @@ export const restoreRun = async (
           found,
           group.map(({ id }) => id),
         )
-        await changer.step({ op: "move", folder: to, validity, to: back, ...undoing(step), items: group }, () =>
-          mailbox.writes.move(to, validity, uids, back),
+        const idOf = new Map(group.flatMap(({ id }) => valuesOf(found, [id]).map((uid) => [uid, id] as const)))
+        const moved = await changer.step(
+          { op: "move", folder: to, validity, to: back, ...undoing(step), items: group },
+          () => mailbox.writes.move(to, validity, uids, back),
+          (done) => ({ uids: byId(done.uids, idOf), ...(done.validity ? { validity: done.validity } : {}) }),
         )
         const ids = group.map(({ id }) => id)
-        if (step.op === "move")
-          await mailbox.store.mail.setMailboxes(
-            mailbox.accountId,
-            [storeBox(to), storeBox(back)],
-            new Map(ids.map((id) => [id, [back]])),
-            mailbox.now(),
-          )
         cameBack(step, ids)
+        if (step.op === "move")
+          await leftFolder(mailbox, {
+            folder: to,
+            validity,
+            items: [...idOf].map(([uid, id]) => ({ id, uid })),
+          })
+        const live = step.op === "move" ? ids : await reviveEnvelopes(mailbox, ids)
+        const without = ids.filter((id) => !live.includes(id))
+        if (without.length) await noteUnsaved(back, without)
+        // On Gmail the store knows the email by All Mail and its labels, not by the folder it went to.
+        if (!gmailTrash)
+          await cameToFolder(mailbox, new Map([...idOf].filter(([, id]) => live.includes(id))), back, moved)
       }
       if (gmailTrash) {
         const all = await allMailOf(mailbox)
@@ -263,15 +308,6 @@ export const restoreRun = async (
             )
           }
         }
-      }
-      if (step.op === "trash") {
-        // Only an envelope comes back whole at once: it has no text to lose. Full mail is saved again by the next sync.
-        const envelopes = (await mailbox.store.mail.emailRefs({ accountId: mailbox.accountId, includeDeleted: true }))
-          .filter(
-            ({ externalId, mailboxes }) => found.has(externalId) && mailboxes.some(({ kind }) => kind === ENVELOPE),
-          )
-          .map(({ externalId }) => externalId)
-        if (envelopes.length) await mailbox.store.mail.markRestored(mailbox.accountId, envelopes, mailbox.now())
       }
     }
   } finally {

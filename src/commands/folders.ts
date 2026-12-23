@@ -20,8 +20,10 @@ import { Command } from "commander"
 import * as v from "valibot"
 import { configuration } from "../config.js"
 import { IDENTITY } from "../identity.js"
+import { type FolderStore, folderDeleted, folderRenamed } from "../mail/folder-changes.js"
 import { folderNamed } from "../mail/organise.js"
-import type { SyncFolders } from "../providers.js"
+import { DEFAULT_ORGANISE, providerFor, type SyncFolders } from "../providers.js"
+import { openMailStore } from "../store.js"
 import { closing, contextOf, openMail, refuseOffline } from "./context.js"
 
 const mailFolder = v.strictObject({
@@ -79,6 +81,8 @@ const changeFolder = async (
     writes: NonNullable<Awaited<ReturnType<typeof openMail>>["backend"]["writes"]>,
     folders: FolderList,
   ) => Promise<{
+    /** Brings the store to what the server's folders are now. */
+    follow?: (at: FolderStore, after: FolderList) => Promise<void>
     folder: string
     to?: string
     messages?: number | null
@@ -105,12 +109,34 @@ const changeFolder = async (
       const shown = preview?.(folders)
       if (shown) return { ...shown, applied: false, hint: "a preview: nothing changed; add --yes to delete it" }
       const operationId = newOperationId()
-      const changed = await guardedWrite(
-        guard,
-        { chatId: null, kind: "account", action: ACTIONS[action], key: `folders.${action}`, operationId },
-        () => work(writes, folders),
-      )
-      return { ...changed, operation_id: operationId }
+      const { mailbox } = context.settings
+      const address = mailbox.address ?? ""
+      // Opened first: a store that cannot be opened stops the change before the server makes it.
+      const store = await openMailStore(context.env)
+      context.environment.trackCloseable?.(store)
+      return closing(store, async () => {
+        const { follow, ...changed } = await guardedWrite(
+          guard,
+          { chatId: null, kind: "account", action: ACTIONS[action], key: `folders.${action}`, operationId },
+          () => work(writes, folders),
+        )
+        const organise = providerFor(address, mailbox.host)?.organise ?? DEFAULT_ORGANISE
+        const at: FolderStore = {
+          store,
+          key: { provider: "email", account: address.toLowerCase() },
+          writes,
+          labels: organise.labels === true,
+          now: Date.now,
+        }
+        try {
+          await follow?.(at, await backend.folderList())
+        } catch (error) {
+          outputFor(command).renderer.warn(
+            `the server made the change, but the store did not follow (${error instanceof Error ? error.message : String(error)}), so search still shows the old folder`,
+          )
+        }
+        return { ...changed, operation_id: operationId }
+      })
     }),
   )
   renderAnswer(command, outputFor(command), itemOf({ action, ...done }))
@@ -167,7 +193,11 @@ const renameCommand = () =>
         if (found.role)
           throw new CliError("validation_error", `${found.path} is the ${found.role} folder; it keeps its name`)
         await writes.renameFolder(found.path, name)
-        return { folder: found.path, to: name }
+        return {
+          folder: found.path,
+          to: name,
+          follow: (at, after) => folderRenamed(at, folders, after, found.path, name),
+        }
       })
     })
 
@@ -216,7 +246,12 @@ const deleteFolderCommand = () =>
         async (writes, folders) => {
           const found = emptyOrAllowed(folders)
           await writes.deleteFolder(found.path)
-          return { folder: found.path, messages: found.messages, applied: true }
+          return {
+            folder: found.path,
+            messages: found.messages,
+            applied: true,
+            follow: (at, after) => folderDeleted(at, folders, after, found.path),
+          }
         },
         preview
           ? (folders) => {

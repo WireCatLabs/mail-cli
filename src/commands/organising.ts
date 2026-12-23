@@ -1,4 +1,4 @@
-import { CliError } from "@wirecat/cli-base"
+import { CliError, isCliError } from "@wirecat/cli-base"
 import type { NextStep } from "@wirecat/cli-base/standards"
 import {
   type Asker,
@@ -18,9 +18,9 @@ import { IDENTITY } from "../identity.js"
 import type { MailBackend } from "../mail/backend.js"
 import { ChangeLog } from "../mail/changes.js"
 import type { locate } from "../mail/locate.js"
-import { FILTER_LIMIT, MAX_LIMIT, type Mailbox, type Write } from "../mail/organise.js"
+import { type Changer, FILTER_LIMIT, MAX_LIMIT, type Mailbox, type Write } from "../mail/organise.js"
 import { DEFAULT_ORGANISE, providerFor } from "../providers.js"
-import { openMailStore } from "../store.js"
+import { openMailStore, storedAccountOf } from "../store.js"
 import { contextOf, openMail, refuseOffline } from "./context.js"
 import { worded } from "./words.js"
 
@@ -106,6 +106,11 @@ export interface Opened {
   env: NodeJS.ProcessEnv
   line: string
   path: string
+  /**
+   * Runs a change and closes its record. One that stopped after it changed something, or may have, stays open for
+   * doctor, and its error names the run, the writes made and `undo`, what to run now.
+   */
+  changing: <T>(log: ChangeLog | undefined, changer: Changer, undo: string, work: () => Promise<T>) => Promise<T>
   /** Holds the command's answer until the store and the mailbox are closed; a failed close drops it (WC-LIFE-4). */
   answer: (show: () => void) => void
   /** Records that a message left, so a close that fails after it still names the operation a retry checks. */
@@ -143,7 +148,7 @@ export const organising = async <T>(command: Command, work: (opened: Opened) => 
         let worked = false
         try {
           const key = { provider: "email", account: address.toLowerCase() }
-          const stored = await store.accounts.storedAccount(key).catch(() => null)
+          const stored = await storedAccountOf(store, key)
           if (stored === null)
             throw new CliError(
               "not_found",
@@ -181,6 +186,29 @@ export const organising = async <T>(command: Command, work: (opened: Opened) => 
             env: context.env,
             path,
             line,
+            changing: async (log, changer, undo, work) => {
+              try {
+                const result = await work()
+                log?.end(Date.now())
+                return result
+              } catch (error) {
+                const unknown = isCliError(error) && error.code === "outcome_unknown"
+                const changed = changer.writes.length > 0 || unknown
+                // A restore that stopped leaves nothing to undo: the run it restores is the one to go on with.
+                if (!changed || changer.action === "message-restore") log?.end(Date.now())
+                if (!log || !changed) throw error
+                if (!isCliError(error)) {
+                  outputFor(command).renderer.warn(`run ${log.run.id} stopped part way: ${undo}`)
+                  throw error
+                }
+                throw new CliError(error.code, `${error.message}; the run stopped part way: ${undo}`, {
+                  ...error.details,
+                  retryable: false,
+                  run_id: log.run.id,
+                  writes: changer.writes,
+                })
+              }
+            },
             answer: (show) => {
               shown = show
             },
@@ -230,8 +258,12 @@ export interface Planned {
   kept?: Partial<Record<string, number>>
 }
 
-export const restoreHint = (opened: Opened, run: string) =>
+export const restoreHint = (opened: Pick<Opened, "profile">, run: string) =>
   `${IDENTITY.command} ${opened.profile} messages restore --run ${run} --yes undoes it`
+
+/** Emails, not copies: one that lies in two folders counts once. */
+export const emailsIn = ({ located }: Pick<Planned["located"], "located">): number =>
+  new Set(located.flatMap(({ items }) => items.map(({ id }) => id))).size
 
 /** Previews unless `--yes` (or always under `--dry-run`); a single small change that only flags or moves needs none. */
 export const answerChange = (
@@ -244,7 +276,7 @@ export const answerChange = (
 ) => {
   const { located, selected } = plan
   const folders = located.located.map(({ folder, items }) => ({ folder, messages: items.length }))
-  const count = located.located.reduce((sum, { items }) => sum + items.length, 0)
+  const count = emailsIn(located)
   const kept = { ...plan.kept, ...outcome?.kept }
   const next: NextStep[] = outcome
     ? [
@@ -280,7 +312,7 @@ export const answerChange = (
           run_id: outcome?.run ?? null,
           selected: selected.ids.length,
           located: count,
-          changed: outcome?.changed.length ?? 0,
+          changed: new Set(outcome?.changed).size,
           missing: located.missing.length,
           already_deleted: located.deleted.length,
           in_trash: located.inTrash.length,

@@ -57,7 +57,8 @@ export const serverId = (id: string) => !id.startsWith("imap:")
 
 /**
  * Where each email is on the server now, folder by folder. `everywhere` keeps every place an email is in (a flag is
- * set on each copy); otherwise only its first, so one email is moved once. Trash counts only when `trash` is given.
+ * set on each copy, a deletion takes each); otherwise only its first, so one email is moved once. Trash counts only
+ * when `trash` is given. Mail of a folder the server does not have any more is `missing`.
  */
 export const locate = async (
   mailbox: Mailbox,
@@ -94,7 +95,14 @@ export const locate = async (
   const located: Located[] = []
   const placed = new Set<string>()
   for (const [folder, wanted] of byFolder) {
-    const { validity, uids } = await mailbox.writes.locate(folder, { emailIds: wanted.filter(serverId) })
+    const look = await mailbox.writes
+      .locate(folder, { emailIds: wanted.filter(serverId) })
+      .catch(async (error: unknown) => {
+        if ((await mailbox.folders()).some(({ path }) => path === folder)) throw error
+        return null
+      })
+    if (look === null) continue
+    const { validity, uids } = look
     const stored = wanted.some((id) => !serverId(id))
       ? new Map(
           (await mailbox.store.mail.folderEmails(mailbox.accountId, folder, validity)).map((row) => [
