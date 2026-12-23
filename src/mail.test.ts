@@ -547,6 +547,24 @@ describe("session", () => {
     expect(keyring.entries.size).toBe(0)
   })
 
+  it("fails on session end when the keyring is locked, and says there was nothing when there was not", async () => {
+    const { mail, keyring } = await harness()
+    await mail(["ya", "session", "start", "--address", ADDRESS, "--json"], typed(PASSWORD))
+    const refuse = () => {
+      throw new Error("the keyring is locked")
+    }
+    const locked = { ...keyring, get: refuse, set: refuse, delete: refuse }
+    const end = ["ya", "session", "end", "--json"]
+    for (const given of [{}, typed("from-the-environment")]) {
+      const refused = await mail(end, { ...given, keyring: locked })
+      expect(refused.code).not.toBe(0)
+      expect(refused.out).toBe("")
+      expect(refused.err).toContain('"reason":"credentials.unreachable"')
+    }
+    expect(item((await mail(end)).out)).toMatchObject({ ended: true })
+    expect(item((await mail(end)).out)).toMatchObject({ ended: false })
+  })
+
   it("lists the profiles with no profile named, and where each password comes from", async () => {
     const { mail } = await harness()
     await profileSet(mail)

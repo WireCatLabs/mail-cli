@@ -65,23 +65,23 @@
   {
     "rule": "option-role",
     "target": "sync --attachments",
-    "reason": "Reads attachments on one sync over the profile's read_attachments (NEED-223). cli-base's vocabulary has no flag for it yet; it goes there with --no-attachments and --max-attachment-mb, and these three exceptions go.",
+    "reason": "Reads attachments on one sync over the profile's read_attachments (NEED-223). cli-base's vocabulary has no flag for it yet; it goes there with --no-attachments and --max-attachment-mb, and these three exceptions go. Looked at on 2026-12-23: cli-base 3.9.0 has none either.",
     "owner": "@leemour",
-    "review_after": "2026-12-05"
+    "review_after": "2027-03-23"
   },
   {
     "rule": "option-role",
     "target": "sync --no-attachments",
-    "reason": "Skips attachments on one sync over the profile's read_attachments (NEED-223). cli-base's vocabulary has no flag for it yet; see sync --attachments.",
+    "reason": "Skips attachments on one sync over the profile's read_attachments (NEED-223). cli-base's vocabulary has no flag for it yet; see sync --attachments. Looked at on 2026-12-23: cli-base 3.9.0 has none either.",
     "owner": "@leemour",
-    "review_after": "2026-12-05"
+    "review_after": "2027-03-23"
   },
   {
     "rule": "option-role",
     "target": "sync --max-attachment-mb",
-    "reason": "The largest attachment one sync reads, over the profile's max_attachment_mb (NEED-223). cli-base's vocabulary has no flag for it yet; see sync --attachments.",
+    "reason": "The largest attachment one sync reads, over the profile's max_attachment_mb (NEED-223). cli-base's vocabulary has no flag for it yet; see sync --attachments. Looked at on 2026-12-23: cli-base 3.9.0 has none either.",
     "owner": "@leemour",
-    "review_after": "2026-12-05"
+    "review_after": "2027-03-23"
   },
   {
     "rule": "undeclared-host",
@@ -159,5 +159,12 @@
     "reason": "An OAuth scope name in src/oauth.ts, which is written as a URL; mail never sends a request there, and hostFetch would refuse one.",
     "owner": "@WireCatLabs",
     "review_after": "2027-05-13"
+  },
+  {
+    "rule": "shared-rule",
+    "target": "no-own-settings",
+    "reason": "Places older than the rule resolve settings themselves: src/commands/account-remove.ts, context.ts, doctor.ts, send.ts, session.ts, and the wiring in src/program.ts. Moving them to baseContext is a change of its own.",
+    "owner": "@WireCatLabs",
+    "review_after": "2027-03-23"
   }
 ]

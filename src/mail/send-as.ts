@@ -32,7 +32,12 @@ export const readSendAs = async (accessToken: string, fetcher?: typeof fetch, si
     redirect: "error",
   })
   if (!response.ok) throw new Error(`Gmail answered HTTP ${response.status}`)
-  const list = v.safeParse(SendAsList, await response.json().catch(() => undefined))
+  const list = v.safeParse(
+    SendAsList,
+    await response.json().catch(() => {
+      // Not JSON: the check below refuses it.
+    }),
+  )
   if (!list.success) throw new Error("Gmail's answer is not a sendAs list")
   return [
     ...new Set(

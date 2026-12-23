@@ -77,7 +77,9 @@ export const backupOf = (env: NodeJS.ProcessEnv, now: number): Cleanup["backup"]
     const parsed: unknown = JSON.parse(readFileSync(marker, "utf8"))
     const value = typeof parsed === "object" && parsed !== null && "at" in parsed ? parsed.at : undefined
     if (typeof value === "string" && !Number.isNaN(Date.parse(value))) at = value
-  } catch {}
+  } catch {
+    // No marker, or one that cannot be read, is no proof of a backup: `fresh` stays false.
+  }
   return { at, fresh: at !== null && now - Date.parse(at) < BACKUP_DAYS * DAY, marker }
 }
 

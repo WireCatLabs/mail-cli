@@ -113,7 +113,9 @@ export const smtpSubmit = (
         bounds.signal?.removeEventListener("abort", abort)
         try {
           connection.quit()
-        } catch {}
+        } catch {
+          // Already closed; the step before has its own result.
+        }
       }
       try {
         await settle<void>(connection, (finish) => connection.connect((error) => finish(error ?? null)))

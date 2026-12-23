@@ -61,7 +61,12 @@ const farewell = async (one: ImapFlow, expireAfter: (ms: number, fire: () => voi
     cancel = expireAfter(LOGOUT_MS, resolve)
   })
   try {
-    await Promise.race([one.logout().catch(() => {}), cut])
+    await Promise.race([
+      one.logout().catch(() => {
+        // The connection is closed below either way.
+      }),
+      cut,
+    ])
   } finally {
     cancel()
     one.close()
@@ -198,7 +203,9 @@ export const imapConnections = (
     clients[slot] = undefined
     try {
       open?.close()
-    } catch {}
+    } catch {
+      // Already gone, and the slot is free.
+    }
   }
 
   /** One command's own deadline, cut to the run's: a stuck command closes its connection and fails as a timeout. */
@@ -221,7 +228,9 @@ export const imapConnections = (
         )
       })
     })
-    work.catch(() => {})
+    work.catch(() => {
+      // The race below reports it; this only keeps a failure after the time limit from ending the process.
+    })
     try {
       return await Promise.race([work, expired])
     } finally {
@@ -253,7 +262,9 @@ export const imapConnections = (
     } finally {
       try {
         lock.release()
-      } catch {}
+      } catch {
+        // The connection dropped and took the lock with it; the work's own result is the answer.
+      }
     }
   }
 
