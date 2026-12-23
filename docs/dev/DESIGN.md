@@ -138,6 +138,11 @@ Claims about our code cite the file. The imapflow notes were read in imapflow 2.
   change that replaces the body, HTML included, with a warning; the old version is in Trash.
 - **A send some recipients were refused in exits 0** (agent decision, 2026-12-23; WC-OUT-8). The sending commands
   declare `partial`: a non-zero exit after the mail left would invite a second send to those who have it.
+- **After a change the store says what a full rescan would** (agent decision, 2026-12-23).
+  `src/store-follows.test.ts` compares the two after every move, copy, delete, restore and folder change, so a new
+  change that leaves the store behind fails there. A deletion is marked once the last copy of the email went.
+- **A restore names a sync instead of reading the mail itself** (agent decision, 2026-12-23). A deletion drops the text
+  from the store, and reading up to 5,000 emails again inside a restore could outlast its deadline; the sync resumes.
 
 ## Open questions for the owner
 

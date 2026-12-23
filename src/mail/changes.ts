@@ -148,12 +148,18 @@ export class ChangeLog {
   }
 }
 
-export const appendRestore = (path: string, ids: string[], at: number, undoes?: string) => {
+const appendTo = (path: string, line: Line) => {
   // A file another program wrote may end without a newline, and the line would join its last one and be lost.
   const lead = readFileSync(path, "utf8").endsWith("\n") ? "" : "\n"
-  const line: RestoreLine = { type: "restore", at: new Date(at).toISOString(), ids, ...(undoes ? { undoes } : {}) }
   appendFileSync(path, `${lead}${JSON.stringify(line)}\n`)
 }
+
+export const appendRestore = (path: string, ids: string[], at: number, undoes?: string) =>
+  appendTo(path, { type: "restore", at: new Date(at).toISOString(), ids, ...(undoes ? { undoes } : {}) })
+
+/** A run that stopped part way is settled once it was restored whole: doctor lists it no more. */
+export const appendEnd = (path: string, at: number) =>
+  appendTo(path, { type: "end", ended_at: new Date(at).toISOString() })
 
 /**
  * What came back, per write: a line naming the write it undid counts for that write alone, so undoing one write of a

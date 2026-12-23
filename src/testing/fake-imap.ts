@@ -529,6 +529,9 @@ export const startFakeImap = async (options: FakeOptions): Promise<FakeImap> => 
           const [from = "", to = ""] = tokens(tail)
           const folder = folderNamed(from)
           if (!folder) return send(`${tag} NO [NONEXISTENT] no such folder`)
+          // RFC 3501: renaming a folder renames those inside it.
+          for (const one of options.folders)
+            if (one.name.startsWith(`${from}/`)) one.name = `${to}${one.name.slice(from.length)}`
           folder.name = to
           return send(`${tag} OK renamed`)
         }
