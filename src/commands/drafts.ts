@@ -30,16 +30,9 @@ import {
   replyPeople,
   replySubject,
 } from "../mail/compose.js"
-import {
-  type Changes,
-  DRAFT_FLAGS,
-  draftIdOf,
-  draftsFolderOf,
-  findDraft,
-  listDrafts,
-  nextVersion,
-} from "../mail/drafts.js"
+import { type Changes, DRAFT_FLAGS, draftIdOf, draftsFolderOf, findDraft, listDrafts } from "../mail/drafts.js"
 import { trashOf } from "../mail/organise.js"
+import { nextVersion } from "../mail/saved-draft.js"
 import { fetchOriginal } from "../mail/send.js"
 import { repeatable } from "./context.js"
 import { draftSendCommand } from "./drafts-send.js"
@@ -307,7 +300,8 @@ const updateCommand = () =>
     .summary("change a draft: what is given replaces it, the rest stays")
     .description(
       "replace a draft with a new version under the same id: each given field replaces the old one (a --to list " +
-        "replaces the whole To), the rest, the thread and the attachments stay; the old version goes to Trash",
+        "replaces the whole To), the rest, the thread and the attachments stay, and so does the formatting unless a new " +
+        "text is given, which is plain; the old version goes to Trash",
     )
     .argument("<draft>", "the draft's id, as drafts list shows it")
     .argument("[text]", "the new text; - reads it from stdin")
@@ -326,11 +320,13 @@ const updateCommand = () =>
         }
         if (Object.keys(fields).length === 0)
           throw new CliError("validation_error", "give what changes: the text, --to, --cc, --bcc or --subject")
+        if (body !== undefined && found.read.html)
+          outputFor(this).renderer.warn("the new text is plain: the draft's formatting goes with its old text")
         await saveDraft(
           this,
           opened,
           "update",
-          nextVersion(found.read, fields, ownAddress(opened)),
+          await nextVersion(found.read, fields, ownAddress(opened)),
           options.dryRun === true,
           { uid: found.uid, validity: found.validity },
         )

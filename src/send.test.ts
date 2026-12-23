@@ -986,4 +986,201 @@ describe("drafts send", { timeout: 20_000 }, () => {
     expect(removal.operation_id).not.toBe(item(sent.out).operation_id)
     expect(journal()).toContain(removal.operation_id)
   })
+
+  const html = [
+    'Content-Type: multipart/alternative; boundary="b"',
+    "",
+    "--b",
+    "Content-Type: text/plain; charset=utf-8",
+    "",
+    "See the table, naïve",
+    "--b",
+    "Content-Type: text/html; charset=utf-8",
+    "Content-Transfer-Encoding: 8bit",
+    "",
+    '<table><tr><td><b>Price é</b></td><td><a href="https://example.com/x">link</a></td></tr></table>',
+    "--b--",
+    "",
+  ]
+  const inline = [
+    'Content-Type: multipart/related; boundary="r"',
+    "",
+    "--r",
+    "Content-Type: text/html",
+    "",
+    '<p>Logo <img src="cid:logo"></p>',
+    "--r",
+    "Content-Type: image/png",
+    "Content-ID: <logo>",
+    "Content-Disposition: inline",
+    "Content-Transfer-Encoding: base64",
+    "",
+    "iVBORw0KGgo=",
+    "--r--",
+    "",
+  ]
+  const SHAPES: [name: string, headers: string[], content: string[]][] = [
+    ["an HTML draft", ["From: Me <me@example.com>"], html],
+    ["an HTML draft with an inline image", ["From: Me <me@example.com>"], inline],
+    [
+      "a draft from an alias with a Reply-To, its own headers and a folded one",
+      [
+        'From: "Alias, My" <alias@example.com>',
+        "Reply-To: Desk <desk@example.com>",
+        "X-Priority: 1",
+        "References: <one@example.com>",
+        " <two@example.com>",
+      ],
+      ["Content-Type: text/plain; format=flowed", "", "Plain words", ""],
+    ],
+  ]
+  const NAMES = '"Doe, Ann" <ann@example.com>'
+  const draftOf = (headers: string[], content: string[]) =>
+    [
+      "Message-ID: <shape@example.com>",
+      "Date: Tue, 01 Sep 2026 10:00:00 +0000",
+      ...headers,
+      `To: ${NAMES}`,
+      "Bcc: boss@example.com",
+      "Subject: =?utf-8?B?0J7RhNC10YA=?=",
+      "X-Mozilla-Draft-Info: internal/draft; vcard=0",
+      "X-Identity-Key: id1",
+      "Fcc: imap://me@example.com/Sent",
+      "MIME-Version: 1.0",
+      ...content,
+    ].join("\r\n")
+  /** The header lines but those named, and the body, so two versions compare whole. */
+  const partsOf = (message: string, ...without: string[]) => {
+    const end = message.indexOf("\r\n\r\n")
+    const fields = message.slice(0, end).split(/\r\n(?![ \t])/)
+    return {
+      headers: fields.filter((field) => !without.includes((field.split(":")[0] ?? "").toLowerCase())).sort(),
+      body: message.slice(end + 4),
+    }
+  }
+  const PRIVATE = ["x-mozilla-draft-info", "x-identity-key", "fcc"]
+  const withDraft = (message: string) => {
+    const folders = yandex()
+    const drafts = folders.find(({ name }) => name === "Drafts") as FakeFolder
+    drafts.messages.push({ uid: 1, raw: message, flags: ["\\Draft"], date: OLD })
+    return { folders, drafts }
+  }
+
+  for (const [name, headers, content] of SHAPES) {
+    it(`sends ${name} as it is saved, but for its id, its date, Bcc and what the mail app noted`, async () => {
+      const saved = draftOf(headers, content)
+      const { folders, drafts } = withDraft(saved)
+      const { mail, smtp } = await harness({ folders })
+      const sent = await mail(["ya", "drafts", "send", "shape@example.com", "--yes", "--json"])
+      expect(sent.code, sent.err).toBe(0)
+      const [received] = smtp.received
+      const stamps = ["message-id", "date"]
+      expect(partsOf(received?.raw ?? "", ...stamps)).toEqual(partsOf(saved, ...stamps, "bcc", ...PRIVATE))
+      expect(received?.raw).toContain(`Message-ID: ${item(sent.out).message_id}`)
+      expect(received).toMatchObject({ from: ADDRESS, recipients: ["ann@example.com", "boss@example.com"] })
+      const copy = folders.find((one) => one.name === "Sent")?.messages[0]?.raw ?? ""
+      expect(partsOf(copy, ...stamps)).toEqual(partsOf(saved, ...stamps, ...PRIVATE))
+      expect(drafts.messages).toHaveLength(0)
+    })
+
+    it(`changes only the subject and recipients given of ${name}`, async () => {
+      const saved = draftOf(headers, content)
+      const { folders, drafts } = withDraft(saved)
+      const { mail } = await harness({ folders })
+      const updated = await mail([
+        "ya",
+        "drafts",
+        "update",
+        "shape@example.com",
+        "--subject",
+        "Новый план",
+        "--to",
+        "bob@example.com",
+        "--json",
+      ])
+      expect(updated.code, updated.err).toBe(0)
+      const now = drafts.messages[0]?.raw ?? ""
+      const changed = ["subject", "to", "date"]
+      expect(partsOf(now, ...changed)).toEqual(partsOf(saved, ...changed))
+      expect(now).toContain("To: bob@example.com\r\n")
+      const listed = JSON.parse((await mail(["ya", "drafts", "list", "--json"])).out).items
+      expect(listed).toEqual([expect.objectContaining({ subject: "Новый план", to: ["bob@example.com"] })])
+    })
+  }
+
+  it("shows the HTML, the alias and the Reply-To before it sends", async () => {
+    const { folders } = withDraft(draftOf(["From: Alias <alias@example.com>", "Reply-To: desk@example.com"], html))
+    const { mail } = await harness({ folders })
+    const preview = item((await mail(["ya", "drafts", "send", "shape@example.com", "--dry-run", "--json"])).out)
+    expect(preview).toMatchObject({
+      sent: false,
+      html: true,
+      from: "Alias <alias@example.com>",
+      reply_to: ["desk@example.com"],
+      to: ["Doe, Ann <ann@example.com>"],
+    })
+  })
+
+  it("puts a new text in place of an HTML one, says the formatting goes, and keeps the other headers", async () => {
+    const { folders, drafts } = withDraft(
+      draftOf(["From: Alias <alias@example.com>", "Reply-To: desk@example.com"], html),
+    )
+    const { mail } = await harness({ folders })
+    const updated = await mail(["ya", "drafts", "update", "shape@example.com", "New words", "--json"])
+    expect(updated.err).toContain("formatting")
+    const now = drafts.messages[0]?.raw ?? ""
+    expect(partsOf(now).body.trim()).toBe("New words")
+    for (const kept of ["From: Alias <alias@example.com>", "Reply-To: desk@example.com", `To: ${NAMES}`])
+      expect(now).toContain(`${kept}\r\n`)
+    expect(now.match(/^content-type:/gim)).toHaveLength(1)
+    expect(folders.find(({ name }) => name === "Trash")?.messages[0]?.raw).toContain("<b>Price é</b>")
+  })
+
+  it("keeps the draft when the copy for Sent could not be stored", async () => {
+    const { folders, drafts } = withDraft(draftOf(["From: me@example.com"], html))
+    const { mail, smtp } = await harness({ folders, refuseAppends: true })
+    const sent = await mail(["ya", "drafts", "send", "shape@example.com", "--yes", "--json"])
+    expect(sent.code, sent.err).toBe(0)
+    expect(item(sent.out)).toMatchObject({ sent: true, sent_copy: "failed" })
+    expect(sent.err).toContain("the draft stays in Drafts")
+    expect(smtp.received).toHaveLength(1)
+    expect(drafts.messages).toHaveLength(1)
+  })
+})
+
+describe("a recipient the submission server refuses", { timeout: 20_000 }, () => {
+  const args = [
+    "ya",
+    "messages",
+    "send",
+    "--to",
+    "ann@example.com",
+    "--cc",
+    "bad@example.com",
+    "--subject",
+    "Hi",
+    "Hello",
+  ]
+
+  it("is named in the JSON answer, which is not complete, and counted out of the journal", async () => {
+    const { mail, smtp, journal } = await harness({ smtp: { refuseRecipients: ["bad@example.com"] } })
+    const sent = await mail([...args, "--yes", "--json"])
+    expect(sent.code, sent.err).toBe(0)
+    const answer = JSON.parse(sent.out)
+    expect(answer.item).toMatchObject({ sent: true, accepted: 1, rejected: 1, refused: ["bad@example.com"] })
+    expect(answer.meta).toMatchObject({
+      complete: false,
+      issues: [{ code: "provider_error", reason: "mail.recipient-refused", source: "send" }],
+    })
+    expect(smtp.received[0]?.recipients).toEqual(["ann@example.com"])
+    expect(journal()).toMatch(/"outcome":"sent"[^\n]*"count":1\b|"count":1\b[^\n]*"outcome":"sent"/)
+    expect(journal()).not.toContain("bad@example.com")
+  })
+
+  it("is named to a person, who is told how many did get it", async () => {
+    const { mail } = await harness({ smtp: { refuseRecipients: ["bad@example.com"] } })
+    const sent = await mail([...args, "--yes"], { tty: true })
+    expect(sent.out).toContain("sent to 1 recipient: Hi")
+    expect(sent.out).toContain("not sent to bad@example.com")
+  })
 })

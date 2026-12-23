@@ -69,6 +69,8 @@ export interface FakeOptions {
   noKeywords?: boolean
   /** Folders whose STATUS gives UNSEEN but no MESSAGES count, as a server may answer. */
   uncounted?: string[]
+  /** Answers every APPEND with a tagged NO, as a mailbox over its quota does. */
+  refuseAppends?: boolean
   /** Capabilities the server does not have, such as MOVE or UIDPLUS. */
   without?: string[]
   /**
@@ -552,6 +554,7 @@ export const startFakeImap = async (options: FakeOptions): Promise<FakeImap> => 
     /** APPEND's message comes as a literal after its line: `{n}`, a `+` from us, then n bytes. */
     const append = (tag: string, line: string, raw: string) => {
       commands.push(`APPEND ${line}`)
+      if (options.refuseAppends) return send(`${tag} NO [OVERQUOTA] mailbox is full`)
       const words = tokens(line)
       const folder = folderNamed(words[0] ?? "")
       if (!folder) return send(`${tag} NO [TRYCREATE] no such folder`)

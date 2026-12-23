@@ -31,6 +31,7 @@ const ENTRIES: [reason: string, code: string, message: string][] = [
   ["mail.archive-unverified", "validation_error", "no store backup under 8 days old is recorded"],
   ["mail.cleanup-scheduled", "permission_error", "messages delete --rules does not run from a schedule"],
   ["mail.smtp-login-refused", "authentication_error", "the submission server refused the login"],
+  ["mail.recipient-refused", "provider_error", "the submission server refused some of the recipients"],
   ["mail.no-drafts", "provider_unavailable", "the mailbox has no Drafts folder this tool can find"],
   ["mail.draft-unknown", "not_found", "no draft has this id in the Drafts folder"],
   ["mail.gmail-objectid", "provider_error", "Gmail announces OBJECTID, which this build cannot read"],

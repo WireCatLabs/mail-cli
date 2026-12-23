@@ -41,7 +41,7 @@ export interface Original {
   text: string
 }
 
-const personOf = ({ email, name }: Address): Person => ({ address: email, ...(name ? { name } : {}) })
+export const personOf = ({ email, name }: Address): Person => ({ address: email, ...(name ? { name } : {}) })
 
 export const originalOf = async (raw: Uint8Array): Promise<Original> => {
   let mail: Awaited<ReturnType<typeof parseMail>>
@@ -116,6 +116,10 @@ export interface Draft {
   parts?: { name: string; mime: string | null; bytes: Uint8Array }[]
   /** A forwarded message, attached whole as `message/rfc822`. */
   message?: { name: string; raw: Uint8Array }
+  /** A draft the server holds goes as its own bytes, which `build` gives back; the fields above only describe it. */
+  saved?: { raw: Uint8Array; copy: Uint8Array }
+  replyTo?: Person[]
+  savedHtml?: boolean
 }
 
 const header = (person: Person) => (person.name ? { name: person.name, address: person.address } : person.address)
@@ -125,6 +129,7 @@ const header = (person: Person) => (person.name ? { name: person.name, address: 
  * Both carry the same Message-ID, so the copy is found by it.
  */
 export const build = async (draft: Draft): Promise<{ raw: Uint8Array; copy: Uint8Array }> => {
+  if (draft.saved) return draft.saved
   const options = {
     from: header(draft.from),
     to: draft.to.map(header),

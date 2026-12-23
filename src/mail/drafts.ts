@@ -2,7 +2,8 @@ import { CliError } from "@wirecat/cli-base"
 import { parseMail } from "@wirecat/cli-core/mail"
 import type { Organise } from "../providers.js"
 import type { FolderInfo, MailBackend } from "./backend.js"
-import { type Draft as Outgoing, type Person, peopleOf } from "./compose.js"
+import { type Draft as Outgoing, type Person, personOf } from "./compose.js"
+import { hasHtml } from "./saved-draft.js"
 
 /** `\Seen` too: a draft is the owner's own text, and a mail app shows an unseen one as new mail. */
 export const DRAFT_FLAGS = ["\\Draft", "\\Seen"] as const
@@ -54,10 +55,12 @@ const dateOf = (raw: Uint8Array) => {
 const shown = (people: { email: string; name: string | null }[]) =>
   people.map(({ email, name }) => (name ? `${name} <${email}>` : email))
 
-/** A draft as the answer shows it, and what its next version carries over: thread, Bcc and attachments. */
+/** A draft as the answer shows it, and what sending it or its next version needs. */
 export interface ReadDraft {
   draft: Draft
-  references: string[]
+  raw: Uint8Array
+  people: { from: Person | null; to: Person[]; cc: Person[]; bcc: Person[]; replyTo: Person[] }
+  html: boolean
   parts: NonNullable<Outgoing["parts"]>
 }
 
@@ -81,7 +84,15 @@ export const readDraft = async (raw: Uint8Array, uid: number): Promise<ReadDraft
       attachments: parsed.attachments.map(({ name, mime }) => ({ name, mime })),
       text: parsed.text,
     },
-    references: parsed.references,
+    raw,
+    people: {
+      from: parsed.from ? personOf(parsed.from) : null,
+      to: parsed.to.map(personOf),
+      cc: parsed.cc.map(personOf),
+      bcc: parsed.bcc.map(personOf),
+      replyTo: parsed.replyTo.map(personOf),
+    },
+    html: hasHtml(raw),
     parts: parsed.attachments.flatMap(({ name, mime, bytes }) => (bytes ? [{ name, mime, bytes }] : [])),
   }
 }
@@ -130,23 +141,4 @@ export interface Changes {
   bcc?: Person[]
   subject?: string
   text?: string
-}
-
-/** The next version of a draft: each given field replaces the old one; the rest, its thread and its id stay. */
-export const nextVersion = ({ draft, references, parts }: ReadDraft, given: Changes, owner: string): Outgoing => {
-  const people = (list: string[], field: string) => (list.length ? peopleOf(list, field) : [])
-  return {
-    from: peopleOf([draft.from ?? owner], "from")[0] ?? { address: owner },
-    to: given.to ?? people(draft.to, "to"),
-    cc: given.cc ?? people(draft.cc, "cc"),
-    bcc: given.bcc ?? people(draft.bcc, "bcc"),
-    subject: given.subject ?? draft.subject,
-    text: given.text ?? draft.text,
-    messageId: `<${draft.id}>`,
-    date: new Date(),
-    ...(draft.in_reply_to ? { inReplyTo: draft.in_reply_to } : {}),
-    ...(references.length ? { references } : {}),
-    files: [],
-    parts,
-  }
 }

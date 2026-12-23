@@ -132,6 +132,12 @@ Claims about our code cite the file. The imapflow notes were read in imapflow 2.
   Without MOVE the copy and the removal are sent apart, so "copied, not removed" has its own reason,
   `mail.move-half-done`. The store follows only a confirmed change. `drafts update` is the exception that answers
   success: the new version is saved by then, and an error would invite the caller to save it twice.
+- **A saved draft is sent and changed as bytes, not rebuilt** (agent decision, 2026-12-23). `src/mail/saved-draft.ts`
+  edits only header lines: a rebuilt draft loses whatever the builder does not know (HTML, inline parts, an alias in
+  From, custom headers). The SMTP envelope still names the profile's address. A new text in `drafts update` is the one
+  change that replaces the body, HTML included, with a warning; the old version is in Trash.
+- **A send some recipients were refused in exits 0** (agent decision, 2026-12-23; WC-OUT-8). The sending commands
+  declare `partial`: a non-zero exit after the mail left would invite a second send to those who have it.
 
 ## Open questions for the owner
 

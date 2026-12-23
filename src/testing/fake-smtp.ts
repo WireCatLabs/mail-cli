@@ -11,6 +11,8 @@ export interface FakeSmtpOptions {
   password: string
   /** OAuth access tokens taken over AUTH XOAUTH2, as Microsoft's and Gmail's submission servers do. */
   tokens?: string[]
+  /** Addresses RCPT TO is refused for with 550; the message still goes to the others. */
+  refuseRecipients?: string[]
   /** `drop`: the line breaks after the message was read and before the answer, so the outcome is unknown. */
   onData?: "drop" | { code: number; message: string }
 }
@@ -45,6 +47,10 @@ export const startFakeSmtp = async (options: FakeSmtpOptions): Promise<FakeSmtp>
       if (auth.username === options.login && accepted) callback(null, { user: auth.username })
       else callback(Object.assign(new Error("Invalid credentials"), { responseCode: 535 }))
     },
+    onRcptTo: ({ address }, _session, callback) =>
+      options.refuseRecipients?.includes(address)
+        ? callback(Object.assign(new Error("no such user"), { responseCode: 550 }))
+        : callback(),
     onData: (stream, session, callback) => {
       const chunks: Buffer[] = []
       stream.on("data", (chunk: Buffer) => chunks.push(chunk))
