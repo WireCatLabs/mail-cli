@@ -29,6 +29,15 @@ const bytesOf = (value: string): number => {
 export const filterMatch = (query: string): MailRuleMatch => {
   const words: string[] = []
   const match: MailRuleMatch = {}
+  // A rule holds one value of a kind, so a second one would replace the first and match more mail than asked.
+  const hold = (field: string, given: MailRuleMatch) => {
+    for (const [key, value] of Object.entries(given)) {
+      const held = match[key as keyof MailRuleMatch]
+      if (held !== undefined && held !== value)
+        throw bad(`${field}: is given twice (${held}, ${value}); a rule takes one, so add a rule for each`)
+    }
+    Object.assign(match, given)
+  }
   for (const [, field, quoted, plain, word] of query.matchAll(/(\w+):(?:"([^"]*)"|(\S+))|(\S+)/g)) {
     const value = quoted ?? plain ?? ""
     if (word !== undefined) {
@@ -37,11 +46,11 @@ export const filterMatch = (query: string): MailRuleMatch => {
     }
     switch (field?.toLowerCase()) {
       case "from":
-        Object.assign(match, senderMatch(value))
+        hold("from", senderMatch(value))
         break
       case "to":
         if (!ADDRESS.test(value)) throw bad(`to:${value} needs one address, like to:me@example.com`)
-        match.to = value.toLowerCase()
+        hold("to", { to: value.toLowerCase() })
         break
       case "subject":
         for (const part of value.split(/\s+/)) if (part) words.push(part)
@@ -49,18 +58,18 @@ export const filterMatch = (query: string): MailRuleMatch => {
       case "older": {
         const days = /^(\d+)d$/i.exec(value)?.[1]
         if (days === undefined) throw bad(`older:${value} needs days, like older:365d`)
-        match.older_than_days = Number(days)
+        hold("older", { older_than_days: Number(days) })
         break
       }
       case "larger":
-        match.larger_than_bytes = bytesOf(value)
+        hold("larger", { larger_than_bytes: bytesOf(value) })
         break
       case "has":
         if (!/^attachments?$/i.test(value)) throw bad(`has:${value}; only has:attachment is known`)
         match.has_attachments = true
         break
       case "label":
-        match.label = value
+        hold("label", { label: value })
         break
       case "is":
         if (/^unread$/i.test(value)) match.unread = true
@@ -69,7 +78,7 @@ export const filterMatch = (query: string): MailRuleMatch => {
         break
       case "score":
         if (!/^-?\d+$/.test(value)) throw bad(`score:${value} needs a whole number`)
-        match.score_at_least = Number(value)
+        hold("score", { score_at_least: Number(value) })
         break
       default:
         throw bad(`${field}: is not a field; use ${FILTER_HELP}`)

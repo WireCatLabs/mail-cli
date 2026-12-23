@@ -156,7 +156,7 @@ export interface LookupResult {
  * Asks each domain's own registry when it was registered, straight from IANA's list, never through a relay: each
  * question tells that registry, and only it, the domain's name. One question a second; answers are kept for good.
  * A domain whose registry has no RDAP (most country domains: .ru, .de, .es, .io) is marked unsupported, not guessed.
- * Stops before `until`, a time in ms.
+ * Stops before `until`, a time in ms. When IANA's list does not answer, no domain can be asked: each counts as failed.
  */
 export const lookUpAges = async (
   env: NodeJS.ProcessEnv,
@@ -171,9 +171,12 @@ export const lookUpAges = async (
   if (wanted.length === 0) return { looked: 0, failed: 0 }
   const fetchedAt = cache.bootstrap?.fetchedAt
   if (fetchedAt === undefined || deps.now().getTime() - Date.parse(fetchedAt) > BOOTSTRAP_MAX_AGE_MS) {
-    const { body } = await getJson(deps, BOOTSTRAP_URL, "rdap.bootstrap")
+    const body = await getJson(deps, BOOTSTRAP_URL, "rdap.bootstrap").then(
+      (answer) => answer.body,
+      () => undefined,
+    )
     const services = v.safeParse(v.object({ services: SERVICES }), body)
-    if (!services.success) throw new Error("IANA's RDAP list did not answer")
+    if (!services.success) return { looked: 0, failed: wanted.length }
     cache.bootstrap = { fetchedAt: deps.now().toISOString(), services: services.output.services }
   }
   const servers = new Map<string, string>()

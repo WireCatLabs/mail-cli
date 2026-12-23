@@ -158,7 +158,7 @@ mail account inspect [options]
 | `--folder <folder>` | a folder to read; repeat it for more (default: the profile's folders, else INBOX and Sent; All Mail on Gmail). Default: ``. |
 | `--domain-age` | ask each shown sender domain's registry when it was registered (RDAP); tells each registry its domain. |
 
-**Returns:** mail account inspect — address, folders, emails, bytes, sent, without_headers, groups, items, and 3 more; every field: mail commands info account inspect
+**Returns:** mail account inspect — address, folders, emails, bytes, sent, without_headers, unreadable, groups, and 4 more; every field: mail commands info account inspect
 
 **Example:** `mail gm account inspect`, `mail gm account inspect --since-time 2025-01-01 --limit 20 --domain-age`
 
