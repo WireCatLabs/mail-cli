@@ -126,6 +126,12 @@ Claims about our code cite the file. The imapflow notes were read in imapflow 2.
   [cli-core #3321](https://github.com/WireCatLabs/cli-core/issues/3321)). They go to cli-core as
   `MailAccount.addresses`: mail from one is outgoing, mail to one is owed. An alias joins its people to the owner, so
   it is in `OWNER_ONLY` like the mailbox settings. Gmail's `sendAs` list is not read: mail has no Gmail REST client, and an app-password account could not call it.
+- **A write counts only when the server confirmed it** (agent decision, 2026-12-23). imapflow answers a refused command
+  and a dropped line alike, with `false`. `src/mail/imap/writing.ts` turns both into errors and is all `writeIn` hands
+  to a write, so a new one cannot miss the check: a refusal is `mail.write-refused`, a dropped line `outcome_unknown`.
+  Without MOVE the copy and the removal are sent apart, so "copied, not removed" has its own reason,
+  `mail.move-half-done`. The store follows only a confirmed change. `drafts update` is the exception that answers
+  success: the new version is saved by then, and an error would invite the caller to save it twice.
 
 ## Open questions for the owner
 

@@ -69,6 +69,13 @@ export interface FakeOptions {
   noKeywords?: boolean
   /** Folders whose STATUS gives UNSEEN but no MESSAGES count, as a server may answer. */
   uncounted?: string[]
+  /** Capabilities the server does not have, such as MOVE or UIDPLUS. */
+  without?: string[]
+  /**
+   * What a UID STORE, MOVE, COPY or EXPUNGE meets instead of an OK: a tagged NO, or a connection that closes before or
+   * after the change is made. Asked for each command, so a test can fail only a later one.
+   */
+  failWrite?: (verb: string, folder: string) => "refuse" | "drop" | "drop-after" | undefined
 }
 
 export interface FakeImap {
@@ -232,7 +239,7 @@ export const startFakeImap = async (options: FakeOptions): Promise<FakeImap> => 
         : []),
     ...(options.tokens ? ["SASL-IR", "AUTH=XOAUTH2", ...(options.oauthBearer ? ["AUTH=OAUTHBEARER"] : [])] : []),
     ...(options.capabilities ?? []),
-  ]
+  ].filter((one) => !options.without?.includes(one))
   const tokensTried: string[] = []
   for (const folder of options.folders) folder.uidNext ??= Math.max(0, ...folder.messages.map(({ uid }) => uid)) + 1
   const sockets = new Set<Socket>()
@@ -442,6 +449,10 @@ export const startFakeImap = async (options: FakeOptions): Promise<FakeImap> => 
           )
             .map((uid) => folder.messages.find((message) => message.uid === uid))
             .filter((message): message is FakeMessage => message !== undefined)
+          const failure = options.failWrite?.(verb, folder.name)
+          if (failure === "refuse") return send(`${tag} NO refused`)
+          if (failure === "drop") return socket.destroy()
+          const confirm = (text: string) => (failure === "drop-after" ? socket.destroy() : send(`${tag} OK ${text}`))
           if (verb === "STORE") {
             const item = (words[1] ?? "").toUpperCase()
             const { values } = listOf(words, 2)
@@ -461,7 +472,7 @@ export const startFakeImap = async (options: FakeOptions): Promise<FakeImap> => 
                   `* ${folder.messages.indexOf(message) + 1} FETCH (UID ${message.uid} ${labels ? `X-GM-LABELS (${[...now].map(atomOrQuoted).join(" ")})` : `FLAGS (${[...now].join(" ")})`})`,
                 )
             }
-            return send(`${tag} OK done`)
+            return confirm("done")
           }
           if (verb === "MOVE" || verb === "COPY") {
             const name = words[1] ?? ""
@@ -481,20 +492,20 @@ export const startFakeImap = async (options: FakeOptions): Promise<FakeImap> => 
               from.push(message.uid)
               to.push(copy.uid)
             }
-            if (verb === "COPY") return send(`${tag} OK [${copyUid(target, from, to)}] copied`)
+            if (verb === "COPY") return confirm(`[${copyUid(target, from, to)}] copied`)
             send(`* OK [${copyUid(target, from, to)}] moved`)
             expunged(
               folder,
               moved.map(({ message }) => message),
             )
-            return send(`${tag} OK done`)
+            return confirm("done")
           }
           if (verb === "EXPUNGE") {
             expunged(
               folder,
               picked.filter((message) => message.flags?.includes("\\Deleted")),
             )
-            return send(`${tag} OK done`)
+            return confirm("done")
           }
           return send(`${tag} BAD unknown UID command`)
         }

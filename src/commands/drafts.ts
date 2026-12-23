@@ -268,14 +268,23 @@ const saveDraft = async (
   const { done: stored, operationId } = await guarded(opened, `drafts.${action}`, async () => {
     const saved = await writes.append(folder, raw, DRAFT_FLAGS)
     // The new version is in place before the old one goes, so a failure in between leaves two drafts, never none.
-    if (replacing && trash) await writes.move(folder, replacing.validity, [replacing.uid], trash)
-    return saved
+    if (!replacing || !trash) return { saved }
+    // The new version is saved by now, so a failed clean-up is told in the answer; an error would invite a second one.
+    const left = await writes.move(folder, replacing.validity, [replacing.uid], trash).then(
+      () => false,
+      () => true,
+    )
+    return { saved, left }
   })
+  const kept = `the new version is saved; the old one could not be moved to ${trash} and may still be in ${folder}`
+  if (stored.left) outputFor(command).renderer.warn(kept)
   answer(command, opened, {
     action,
     applied: true,
-    uid: stored.uid ?? null,
-    ...(replacing && trash ? { replaced_uid: replacing.uid, old_version_in: trash } : {}),
+    uid: stored.saved.uid ?? null,
+    ...(replacing ? { replaced_uid: replacing.uid } : {}),
+    ...(stored.left === false && trash ? { old_version_in: trash } : {}),
+    ...(stored.left ? { hint: kept } : {}),
     ...shown,
     operation_id: operationId,
   })

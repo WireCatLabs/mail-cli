@@ -22,6 +22,8 @@ const ENTRIES: [reason: string, code: string, message: string][] = [
   ["mail.no-trash", "provider_unavailable", "the mailbox has no Trash folder this tool can find"],
   ["mail.no-all-mail", "provider_unavailable", "Gmail's All Mail folder is not listed"],
   ["mail.no-uidplus", "provider_unavailable", "the server cannot expunge single messages"],
+  ["mail.write-refused", "provider_unavailable", "the mail server refused the change"],
+  ["mail.move-half-done", "outcome_unknown", "the messages were copied, and may still be in the old folder too"],
   ["mail.copy-not-undoable", "provider_unavailable", "the server gave no UIDs for the copies"],
   ["mail.folder-not-empty", "validation_error", "the folder still holds mail"],
   ["mail.run-unknown", "not_found", "no change run has this id for this mailbox"],

@@ -48,6 +48,8 @@ then run your command again. If it works, the fix held.
 | What you see | What to do |
 | --- | --- |
 | A write is refused | The profile's permissions or `WCMAIL_READ_ONLY` stop it; see [settings](configuration.md#permissions). |
+| "the server refused to …" (`mail.write-refused`) | The mail server did not make the change, for example because the folder is full or read-only. The mail is where it was, unless the change was of many: then check the folders. |
+| `outcome_unknown` after a move, a copy, a deletion or a flag change | The connection dropped before the server answered, or the server copied the mail and did not remove the original (`mail.move-half-done`). Look in both folders before you run the command again. |
 | `confirmation_required` (exit 7) | A deletion or a change of many waits for an answer, and no terminal can give one. Run the command again with `--yes`, as `next` shows. |
 | An agent's mail to someone else is refused | Over MCP an agent mails only you until you set `permissions.messages.send.others` yourself. |
 | "Microsoft refused the OAuth login for sending" | Reading works but sending does not: "Authenticated SMTP" is off for the Microsoft 365 mailbox, often through security defaults. An admin turns it on per mailbox. |

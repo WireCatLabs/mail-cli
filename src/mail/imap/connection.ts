@@ -2,6 +2,7 @@ import { backoffMs, CliError, realSleep } from "@wirecat/cli-base"
 import { ImapFlow } from "imapflow"
 import type { MailCredential, MailEndpoint, RunBounds } from "../backend.js"
 import { causeOf, mapImapError, responseCodeOf } from "./errors.js"
+import { type Writing, writing } from "./writing.js"
 
 /**
  * How the source spends a connection. The defaults come from measuring Yandex 360 (cli-testing,
@@ -88,10 +89,11 @@ export interface Connections {
   /**
    * `work` with `folder` selected for writing, sent once: a write that may have reached the server is not sent again.
    * With `expected`, a folder whose UIDVALIDITY is not that is refused before anything is sent.
+   * `work` gets only `Writing`, whose every command throws when the server did not make the change.
    */
-  writeIn<T>(folder: string, work: Work<T>, expected?: string): Promise<T>
+  writeIn<T>(folder: string, work: (open: Writing) => Promise<T>, expected?: string): Promise<T>
   /** `work` on a connection with no folder selected, sent once, for a change to the folders themselves. */
-  writeOnServer<T>(work: (open: ImapFlow) => Promise<T>): Promise<T>
+  writeOnServer<T>(work: (open: Writing) => Promise<T>): Promise<T>
   /** Runs `work` over the batches on up to `connections` connections; the first failure stops the others. */
   spread<I, O, E = never>(
     folder: string,
@@ -335,8 +337,25 @@ export const imapConnections = (
     validities,
     onServer: (work) => retrying(0, () => once(0, undefined, undefined, (open) => work(open))),
     inFolder,
-    writeIn: (folder, work, expected) => sentOnce((sent) => once(0, folder, expected, sent(work), false)),
-    writeOnServer: (work) => sentOnce((sent) => once(0, undefined, undefined, sent(work))),
+    writeIn: (folder, work, expected) =>
+      sentOnce((sent) =>
+        once(
+          0,
+          folder,
+          expected,
+          sent((open) => work(writing(open))),
+          false,
+        ),
+      ),
+    writeOnServer: (work) =>
+      sentOnce((sent) =>
+        once(
+          0,
+          undefined,
+          undefined,
+          sent((open) => work(writing(open))),
+        ),
+      ),
     spread,
     close: async () => {
       closed = true

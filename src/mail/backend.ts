@@ -53,7 +53,8 @@ export interface Moved {
 /**
  * The changes a command makes to a mailbox. Every call on messages names the folder's UIDVALIDITY as it was read with
  * the UIDs: a server that changed it since is refused, so no UID lands on another message. None of these is retried:
- * a write that may have reached the server is not sent twice.
+ * a write that may have reached the server is not sent twice. Each resolves only when the server confirmed the change: a
+ * refusal throws, and so does a line that dropped first, as `outcome_unknown`.
  */
 export interface MailWrites {
   /**
