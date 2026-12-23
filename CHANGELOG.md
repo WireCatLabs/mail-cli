@@ -2,6 +2,78 @@
 
 Notable changes to `@wirecat/mail-cli`. One section per version, newest first.
 
+## 0.48.2 — 23.12.2026
+
+### Fixed
+
+- **An mbox file imported from a date on is read again when more of it is asked for** (cli-core 3.23.0). After a
+  `messages import --since-time`, importing the same file whole listed nothing and said it was complete. The first
+  import of a file after this update reads it once more.
+- **A deleted email takes the summary a model wrote of it** (cli-core 3.23.0). Emails deleted before keep theirs.
+- **`store recover` stopped half way no longer leaves you without a store** (cli-core 3.23.0).
+- **A schedule's timer finds Node when it starts an installer's link** (cli-core 3.22.14). Under npm with mise or nvm it
+  ended with status 127.
+- **A mail server that is down is no longer reported as a locked keyring** (cli-base 3.9.0). The reason is
+  `provider.unavailable`, so a schedule tries again instead of waiting for an unlock.
+- **`drafts send` sends the draft as it is saved.** It sent only the plain text, from the main address and without
+  Reply-To, then removed the draft, so the HTML, inline images and other headers were lost. It now sends the saved
+  message itself: only Message-ID and Date are new, and Bcc and the notes mail apps keep in a draft (`X-Mozilla-*`,
+  `Fcc` and the like) stay out. `--dry-run` and the question before sending show the real From, Reply-To, attachments
+  and `html: true`.
+- **`drafts update` changes only what is given.** A new subject or recipient leaves the HTML and every other header as
+  they were. A new text is plain and replaces a formatted one: the command warns, and the old version is in Trash.
+- **`drafts send` keeps the draft when the copy for Sent could not be stored**, since it is then the only copy.
+- **A recipient the mail server refuses is named.** `messages send`, `messages forward` and `drafts send` said "sent to
+  2 recipients" when one of them was refused. They now count only those that were taken and list the others: in the
+  text, in `refused`, and as `mail.recipient-refused` in `meta.issues` with `meta.complete: false`. The exit code stays
+  0, because the message did go to the others.
+- **`messages export` writes Gmail's mail.** On a Gmail profile it wrote no message and answered `complete: true`. It
+  now finds each message on the server by Gmail's own id.
+- **Every matching email is accounted for.** `not_located` counts mail the store has no place on the server for; the
+  answer is then not complete. `in_other_folders` counts mail filed only in folders the export does not read.
+- **Folders with similar names no longer share a file.** `A/B` and `A.B`, or `Work` and `work`, were written to one
+  file and only the last one was kept. The second now gets a number, such as `A.B (2).mbox`. `--resume` of an export
+  an earlier version began writes such folders again.
+- **`rules add --filter` refuses a field given twice with two values.** `label:a label:b` kept only the last one, so
+  the rule matched more mail than asked. Add a rule for each value instead.
+- **`account inspect` says how many emails it could not read**, in `unreadable`, and is then not complete.
+- **`account inspect --domain-age` shows the groups when the list of domain registries does not answer.** It failed
+  after reading the whole mailbox; the domains now count as failed lookups, with a warning.
+- **The next step of a stopped `sync` keeps `--attachments` and `--no-attachments`.** Following it could read the
+  attachments the first run was told to leave out.
+- **A move, copy or delete the mail server refuses is an error, not "done".** `messages move`, `copy`, `delete` and
+  `restore` answered `applied: true` when the server said no or the connection dropped, while the mail stayed where it
+  was; after a `delete` it also left search. A refusal now fails with `provider_unavailable`
+  (`mail.write-refused`) and the store keeps the mail.
+- **A connection that drops during any change to the mailbox is `outcome_unknown`**, for flags and labels too: the
+  server may have made the change, so check the mailbox before running the command again.
+- **On a server without the MOVE command, mail that was copied but not removed says so** (`outcome_unknown`,
+  `mail.move-half-done`): it may be in both folders.
+- **`drafts update` says when the old version could not be moved to Trash.** It named Trash as the old version's
+  place even when both versions were still in Drafts.
+- **`session end` with a locked keyring fails with `credentials.unreachable`.** It answered `ended: false` and exited 0,
+  which reads as "there was no password", and the password was there again after the unlock. `ended: false` now means
+  that none was stored.
+- **`messages delete` deletes every copy of an email.** An email that lay in two folders, such as one sent to
+  yourself, lost one copy and was hidden from search while the other stayed on the server. All its copies now go to
+  Trash, `messages restore` brings each back, and an email is out of search only once the last copy went. `located` and
+  `changed` count emails, not copies.
+- **Undoing a Gmail move or copy keeps a label the mail already had.** `messages restore` also took away the label the
+  mail was moved to when it had that label before. Runs made by earlier versions did not record it, so undoing them
+  still takes it away.
+- **The step a restore names brings the mail back to search.** It named a plain `sync`, which reads 30 days, so older
+  mail stayed out. It now names the folders and the date to read from.
+- **A change that stops part way says so.** The error names the run (`run_id`), the writes that were made (`writes`) and
+  the `messages restore` command that undoes them, and `mail doctor` lists the run
+  as unfinished until it is restored whole.
+- **`folders rename` and `folders delete` change the store too.** Search found mail under the old folder, and one such
+  email made a change of many fail whole. Subfolders are followed. Mail in a folder that is gone now counts as
+  `missing`, and the rest of the change is made.
+- **A command after undoing a move finds the mail** without a sync in between; it said the mail was missing. The same
+  goes for a copy that was undone, which stayed on record in its folder.
+- **A store that cannot be read is an error** in `messages export`, `stats`, `rules apply` and every change; it was
+  shown as a mailbox with no stored mail.
+
 ## 0.48.1 — 14.12.2026
 
 ### Fixed
