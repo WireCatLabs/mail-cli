@@ -126,6 +126,8 @@ Claims about our code cite the file. The imapflow notes were read in imapflow 2.
   [cli-core #3321](https://github.com/WireCatLabs/cli-core/issues/3321)). They go to cli-core as
   `MailAccount.addresses`: mail from one is outgoing, mail to one is owed. An alias joins its people to the owner, so
   it is in `OWNER_ONLY` like the mailbox settings. Gmail's `sendAs` list is not read: mail has no Gmail REST client, and an app-password account could not call it.
+- **An export file is named after its folder, with a number only on a clash** (agent decision, 2026-12-23). Escaping
+  every name would be reversible but would rename the files of every export made so far; the journal keeps the name.
 
 ## Open questions for the owner
 

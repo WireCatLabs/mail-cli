@@ -47,6 +47,11 @@ const ENTRIES: [reason: string, code: string, message: string][] = [
   ["mail.unreadable", "invalid_response", "some emails could not be read"],
   ["mail.deletions-skipped", "outcome_unknown", "deletions on the server were not checked this run"],
   ["mail.rules-unreadable", "configuration_error", "some stored rules could not be read"],
+  [
+    "mail.export-not-located",
+    "outcome_unknown",
+    "the store does not know where some matching emails are on the server",
+  ],
   ["mail.export-unreadable", "outcome_unknown", "some emails could not be read for the export"],
 ]
 

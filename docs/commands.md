@@ -560,11 +560,11 @@ mail messages export [query] [options]
 | `--output-dir <dir>` | the folder to write the export into (not one file); made private if it does not exist. |
 | `--folder <folder>` | only mail filed in this folder; repeat it for more (default: the folders sync reads). Default: ``. |
 | `--max-messages <n>` | write at most this many messages in this run, newest first. |
-| `--max-pages <pages>` | at most this many requests to the mail server in this run; as many as fit the deadline if not given. |
+| `--max-pages <pages>` | read messages in at most this many requests to the mail server; as many as fit the deadline if not given. |
 | `--resume` | go on with the export already in the folder, skipping what it holds. |
 | `--replace` | write into a folder that has something in it, over files of the same name. |
 
-**Returns:** mail export — address, format, destination, folders, state, matched, exported, already_exported, and 5 more; every field: mail commands info messages export
+**Returns:** mail export — address, format, destination, folders, state, matched, exported, already_exported, and 7 more; every field: mail commands info messages export
 
 **Example:** `mail personal messages export 'from:ann@example.com' --output-dir ~/mail-backup`, `mail personal messages export --folder INBOX --format maildir --output-dir ~/Maildir`, `mail personal messages export 'date>30d' --max-messages 500 --output-dir ~/mail-backup --resume`
 
