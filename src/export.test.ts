@@ -8,7 +8,8 @@ import { INFO_SEPARATOR } from "./export/format.js"
 import type { MailCredential, MailEndpoint, RunBounds } from "./mail/backend.js"
 import { imapBackend } from "./mail/imap/index.js"
 import { run } from "./program.js"
-import { type FakeImap, startFakeImap } from "./testing/fake-imap.js"
+import { type FakeFolder, type FakeImap, startFakeImap } from "./testing/fake-imap.js"
+import { harness } from "./testing/mailbox.js"
 
 const PASSWORD = "fixture-app-password-4Rt9"
 const ADDRESS = "me@example.com"
@@ -206,6 +207,191 @@ describe("messages export", () => {
     mkdirSync(join(taken, "x"), { recursive: true })
     const nothing = await exported("--resume", "--output-dir", join(folderOf(), "none"))
     expect(nothing.code).not.toBe(0)
+  })
+})
+
+const mbox = (dir: string, file: string) => readFileSync(join(dir, file), "latin1").match(/^Subject: .*(?=\r)/gm)
+
+describe("messages export of folders whose names map to one file", () => {
+  const FOLDERS: FakeFolder[] = [
+    ["A/B", "Alpha"],
+    ["A.B", "Beta"],
+    ["a.b", "Gamma"],
+    ["A.B (2)", "Delta"],
+  ].map(([name = "", subject = ""], at) => ({
+    name,
+    uidValidity: 21,
+    messages: [{ uid: 1, raw: raw(`c${at}`, subject, "text"), flags: [], date: "27-Oct-2026 10:00:00 +0000" }],
+  }))
+  const chosen = FOLDERS.flatMap(({ name }) => ["--folder", name])
+  const synced = async () => {
+    const opened = await harness({ folders: [{ name: "INBOX", messages: [] }, ...FOLDERS] })
+    await opened.json("sync", "--since-time", "2026-01-01", ...chosen)
+    return opened
+  }
+
+  it("keeps each folder in its own mbox, and --resume goes on with the same files", async () => {
+    const { json } = await synced()
+    const out = join(folderOf(), "backup")
+    const first = await json("messages", "export", ...chosen, "--max-messages", "3", "--output-dir", out)
+    expect(first.item).toMatchObject({ exported: 3 })
+    const { item } = await json("messages", "export", ...chosen, "--resume", "--output-dir", out)
+    expect(item).toMatchObject({ exported: 1, already_exported: 3, complete: true })
+    const files = readdirSync(out).filter((name) => name.endsWith(".mbox"))
+    expect(new Set(files.map((name) => name.toLowerCase())).size).toBe(4)
+    expect(files.flatMap((name) => mbox(out, name)).sort()).toEqual([
+      "Subject: Alpha",
+      "Subject: Beta",
+      "Subject: Delta",
+      "Subject: Gamma",
+    ])
+  })
+
+  it("keeps each folder in its own Maildir directory, though their mail has the same UIDs", async () => {
+    const { json } = await synced()
+    const out = join(folderOf(), "Maildir")
+    await json("messages", "export", ...chosen, "--format", "maildir", "--output-dir", out)
+    const dirs = readdirSync(out).filter((name) => name.startsWith(".A") || name.startsWith(".a"))
+    expect(dirs).toHaveLength(4)
+    for (const dir of dirs) expect(readdirSync(join(out, dir, "cur"))).toHaveLength(1)
+  })
+
+  it("exports again what an earlier version wrote over in one file", async () => {
+    const { json } = await synced()
+    const out = join(folderOf(), "backup")
+    mkdirSync(out)
+    writeFileSync(join(out, "A.B.mbox"), "From MAILER-DAEMON\r\nSubject: Beta\r\n\r\n")
+    const lines = [
+      { v: 1, format: "mbox", account: ADDRESS },
+      { folder: "A/B", validity: "21", uids: [1], size: 40 },
+      { folder: "A.B", validity: "21", uids: [1], size: 41 },
+    ]
+    writeFileSync(join(out, ".mail-export.jsonl"), lines.map((line) => `${JSON.stringify(line)}\n`).join(""))
+    const { item } = await json(
+      "messages",
+      "export",
+      "--folder",
+      "A/B",
+      "--folder",
+      "A.B",
+      "--resume",
+      "--output-dir",
+      out,
+    )
+    expect(item).toMatchObject({ exported: 2, already_exported: 0 })
+    expect([mbox(out, "A.B.mbox"), mbox(out, "A.B (2).mbox")].flat().sort()).toEqual([
+      "Subject: Alpha",
+      "Subject: Beta",
+    ])
+  })
+})
+
+describe("messages export accounts for every matched email", () => {
+  const COUNTS = ["exported", "already_exported", "not_on_server", "not_located", "in_other_folders", "unreadable"]
+  const sum = (item: Record<string, number>) => COUNTS.reduce((total, name) => total + (item[name] ?? Number.NaN), 0)
+  const letter = (uid: number, more: object = {}) => ({
+    uid,
+    raw: raw(`g${uid}`, `Letter ${uid}`, "text"),
+    flags: [] as string[],
+    date: "27-Oct-2026 10:00:00 +0000",
+    ...more,
+  })
+  const gmail = (): FakeFolder[] => [
+    { name: "INBOX", uidValidity: 1, messages: [letter(7, { emailId: "1001", threadId: "2001" })] },
+    {
+      name: "[Gmail]/All Mail",
+      attributes: ["\\All"],
+      uidValidity: 2,
+      messages: [
+        letter(1, { emailId: "1001", threadId: "2001", labels: ["\\Inbox"] }),
+        letter(2, { emailId: "1002", threadId: "2002", labels: [] }),
+      ],
+    },
+    { name: "[Gmail]/Trash", attributes: ["\\Trash"], uidValidity: 3, messages: [] },
+  ]
+
+  it("finds Gmail's mail by its id, which the store has no UID for", async () => {
+    const folders = gmail()
+    const { json } = await harness({ folders, provider: "gmail", gmail: true })
+    const out = join(folderOf(), "backup")
+    const { item, meta } = await json("messages", "export", "--output-dir", out)
+    expect(item).toMatchObject({ matched: 2, exported: 2, complete: true })
+    expect(meta.complete).toBe(true)
+    expect(mbox(out, "[Gmail].All Mail.mbox")).toHaveLength(2)
+    expect((await json("messages", "export", "--resume", "--output-dir", out)).item).toMatchObject({
+      exported: 0,
+      already_exported: 2,
+    })
+
+    folders[1]?.messages.pop()
+    const gone = (await json("messages", "export", "--output-dir", join(folderOf(), "gone"))).item
+    expect(gone).toMatchObject({ matched: 2, exported: 1, not_on_server: 1 })
+    const inbox = (await json("messages", "export", "--folder", "INBOX", "--output-dir", join(folderOf(), "inbox")))
+      .item
+    expect(inbox).toMatchObject({ matched: 2, exported: 1, in_other_folders: 1 })
+    for (const one of [item, gone, inbox]) expect(sum(one)).toBe(one.matched)
+  })
+
+  it("goes on with --resume on Gmail, and asks the server only for mail it has not written", async () => {
+    const folders = gmail()
+    const all = folders[1] as FakeFolder
+    all.messages = Array.from({ length: 120 }, (_, at) =>
+      letter(at + 1, { emailId: String(5000 + at), threadId: String(9000 + at), labels: [] }),
+    )
+    const { json, commands } = await harness({ folders, provider: "gmail", gmail: true })
+    const out = join(folderOf(), "backup")
+    const pass = async (...more: string[]) => (await json("messages", "export", "--output-dir", out, ...more)).item
+    expect(await pass("--max-pages", "1")).toMatchObject({ exported: 50, state: "partial", complete: false })
+    expect(await pass("--resume")).toMatchObject({ exported: 70, already_exported: 50, complete: true })
+    const asked = commands().filter((line) => /SEARCH.*X-GM-MSGID/.test(line)).length
+    expect(asked).toBeGreaterThan(0)
+    expect(await pass("--resume")).toMatchObject({ exported: 0, already_exported: 120, complete: true })
+    expect(commands().filter((line) => /SEARCH.*X-GM-MSGID/.test(line))).toHaveLength(asked)
+    expect(mbox(out, "[Gmail].All Mail.mbox")).toHaveLength(120)
+  })
+
+  it("asks no more once it knows every message of the folder, and stops in time when it does not", async () => {
+    const folders = gmail()
+    const all = folders[1] as FakeFolder
+    all.messages = Array.from({ length: 350 }, (_, at) =>
+      letter(at + 1, {
+        emailId: String(5000 + at),
+        threadId: String(9000 + at),
+        labels: [],
+        ...(at === 349 ? { raw: raw("newest", "Newest", "text", "Wed, 28 Oct 2026 10:00:00 +0000") } : {}),
+      }),
+    )
+    const inbox = folders[0] as FakeFolder
+    inbox.messages = [letter(7, { emailId: "5349", threadId: "9349" })]
+    const { json, commands } = await harness({ folders, provider: "gmail", gmail: true })
+    const asked = () => commands().filter((line) => /SEARCH.*X-GM-MSGID/.test(line)).length
+    const out = join(folderOf(), "inbox")
+    const { item } = await json("messages", "export", "--folder", "INBOX", "--output-dir", out)
+    expect(item).toMatchObject({ matched: 350, exported: 1, in_other_folders: 349, complete: true })
+    expect(asked()).toBe(1)
+
+    const before = asked()
+    // Mail the store does not hold is never found, so only the deadline ends the search for it.
+    inbox.messages.push(letter(8, { emailId: "7777", threadId: "7777" }))
+    const short = ["--timeout", "5s", "--output-dir", join(folderOf(), "short")]
+    const late = await json("messages", "export", "--folder", "INBOX", ...short)
+    expect(late.item).toMatchObject({ state: "partial", stopped: "deadline", complete: false })
+    expect(asked()).toBe(before)
+  })
+
+  it("counts mail in folders it does not read, and is not complete when the store lost a folder's UIDs", async () => {
+    const folders: FakeFolder[] = [
+      { name: "INBOX", uidValidity: 1, messages: [letter(1), letter(2)] },
+      { name: "Sent", attributes: ["\\Sent"], uidValidity: 2, messages: [letter(3)] },
+    ]
+    const { json } = await harness({ folders })
+    const some = (await json("messages", "export", "--folder", "INBOX", "--output-dir", join(folderOf(), "a"))).item
+    expect(some).toMatchObject({ matched: 3, exported: 2, in_other_folders: 1, complete: true })
+    if (folders[0]) folders[0].uidValidity = 9
+    const { item, meta } = await json("messages", "export", "--output-dir", join(folderOf(), "b"))
+    expect(item).toMatchObject({ matched: 3, exported: 1, not_located: 2, complete: false })
+    expect(meta).toMatchObject({ complete: false, issues: [{ reason: "mail.export-not-located" }] })
+    for (const one of [some, item]) expect(sum(one)).toBe(one.matched)
   })
 })
 

@@ -2,7 +2,7 @@ import { appendFile, mkdir, open, readdir, readFile, rm, truncate } from "node:f
 import { join } from "node:path"
 import { CliError } from "@wirecat/cli-base"
 import * as v from "valibot"
-import type { ExportFormat } from "./format.js"
+import { type ExportFormat, placeOf } from "./format.js"
 
 export const JOURNAL = ".mail-export.jsonl"
 
@@ -18,6 +18,10 @@ const BATCH = v.object({
   validity: v.string(),
   uids: v.array(v.number()),
   size: v.optional(v.number()),
+  /** Gmail's own ids of the messages, so a resumed export does not ask the server where they are again. */
+  ids: v.optional(v.array(v.string())),
+  /** The folder's file or directory; absent in an export begun before names were kept, where it is the plain name. */
+  name: v.optional(v.string()),
 })
 
 type Header = v.InferOutput<typeof HEADER>
@@ -31,6 +35,8 @@ const parsed = <T>(schema: v.GenericSchema<unknown, T>, line: string): T | undef
     return undefined
   }
 }
+
+export const doneIdKey = (folder: string, id: string): string => `${folder}\0${id}`
 
 export const doneKey = (folder: string, validity: string, uid: number): string => `${folder}\0${validity}\0${uid}`
 
@@ -50,9 +56,13 @@ const parse = (text: string): { header: Header; batches: Batch[] } | undefined =
 
 export interface ExportJournal {
   done: Set<string>
+  /** The same for messages known by a server id, by folder and id. */
+  doneIds: Set<string>
   /** mbox: the length each folder's file had after its last finished batch. */
   sizes: Map<string, number>
-  record(batch: Batch): Promise<void>
+  /** The folder's file or directory, the same in every run of this export. */
+  place(folder: string): string
+  record(batch: Omit<Batch, "name">): Promise<void>
 }
 
 export interface Destination {
@@ -100,24 +110,47 @@ export const openJournal = async ({ path, format, account, mode }: Destination):
     await appendFile(journalPath, `${JSON.stringify(head)}\n`, { mode: 0o600 })
   }
   const done = new Set<string>()
+  const doneIds = new Set<string>()
+  const finished = ({ folder, validity, uids, ids = [], size }: Batch) => {
+    for (const uid of uids) done.add(doneKey(folder, validity, uid))
+    for (const id of ids) doneIds.add(doneIdKey(folder, id))
+    if (size !== undefined) sizes.set(folder, size)
+  }
   const sizes = new Map<string, number>()
+  const names = new Map<string, string>()
+  // Before names were recorded, two folders could write over each other in one file: both are exported again.
+  const clashing = new Set<string>()
+  const owners = new Map<string, string>()
+  for (const { folder, name } of start?.batches ?? []) {
+    const place = name ?? placeOf(format, folder, [])
+    const owner = owners.get(place)
+    if (owner !== undefined && owner !== folder) for (const one of [owner, folder]) clashing.add(one)
+    owners.set(place, folder)
+  }
   for (const batch of start?.batches ?? []) {
-    for (const uid of batch.uids) done.add(doneKey(batch.folder, batch.validity, uid))
-    if (batch.size !== undefined) sizes.set(batch.folder, batch.size)
+    if (batch.name === undefined && clashing.has(batch.folder)) continue
+    names.set(batch.folder, batch.name ?? placeOf(format, batch.folder, []))
+    finished(batch)
+  }
+  const place = (folder: string) => {
+    const name = names.get(folder) ?? placeOf(format, folder, names.values())
+    names.set(folder, name)
+    return name
   }
   return {
     done,
+    doneIds,
     sizes,
+    place,
     record: async (batch) => {
       const handle = await open(journalPath, "a", 0o600)
       try {
-        await handle.appendFile(`${JSON.stringify(batch)}\n`)
+        await handle.appendFile(`${JSON.stringify({ ...batch, name: place(batch.folder) })}\n`)
         await handle.sync()
       } finally {
         await handle.close()
       }
-      for (const uid of batch.uids) done.add(doneKey(batch.folder, batch.validity, uid))
-      if (batch.size !== undefined) sizes.set(batch.folder, batch.size)
+      finished(batch)
     },
   }
 }

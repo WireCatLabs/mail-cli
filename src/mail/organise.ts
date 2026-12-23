@@ -10,7 +10,7 @@ import {
 } from "@wirecat/cli-core"
 import { decodedLabelName } from "@wirecat/cli-core/mail"
 import type { Organise } from "../providers.js"
-import type { FolderInfo, MailWrites, ServerState } from "./backend.js"
+import type { FolderInfo, MailWrites, Moved, ServerState } from "./backend.js"
 import type { ChangeLog, StepLine } from "./changes.js"
 import type { Located } from "./locate.js"
 
@@ -122,7 +122,7 @@ export const targetOf = async (mailbox: Mailbox, given: string, copy: boolean): 
 }
 
 export const storeBox = (folder: string) => ({ externalId: folder, name: folder, kind: null })
-const labelBox = (raw: string) => {
+export const labelBox = (raw: string) => {
   const name = decodedLabelName(raw)
   return { externalId: `label:${name}`, name, kind: "label" }
 }
@@ -207,7 +207,7 @@ export const valuesOf = <K, V>(map: ReadonlyMap<K, V>, keys: readonly K[]): V[] 
   })
 
 /** A server's answer keyed by UID, keyed by message id instead; a UID with no id is left out. */
-const byId = <V>(uids: ReadonlyMap<number, V>, idOf: ReadonlyMap<number, string>): Map<string, V> =>
+export const byId = <V>(uids: ReadonlyMap<number, V>, idOf: ReadonlyMap<number, string>): Map<string, V> =>
   new Map(
     [...uids].flatMap(([uid, value]) => {
       const id = idOf.get(uid)
@@ -290,7 +290,9 @@ const changeLabels = async (changer: Changer, place: Located, add: string[], rem
     if (labels === undefined) return []
     const adds = add.filter((label) => !labels.includes(label))
     const removes = remove.filter((label) => labels.includes(label))
-    return adds.length || removes.length ? [{ ...item, had: labels.filter((label) => removes.includes(label)) }] : []
+    // An undo takes away only the added labels the message did not have, so those it had are recorded too.
+    const had = [...add, ...remove].filter((label) => labels.includes(label))
+    return adds.length || removes.length ? [{ ...item, had }] : []
   })
   if (items.length === 0) return []
   const uids = items.map(({ uid }) => uid)
@@ -333,23 +335,41 @@ const moveFolder = async (changer: Changer, place: Located, to: string, op: "mov
       ...(done.validity ? { validity: done.validity } : {}),
     }),
   )
-  const ids = items.map(({ id }) => id)
-  const now = mailbox.now()
-  await mailbox.store.mail.setMailboxes(
+  if (op === "move") await leftFolder(mailbox, { ...place, items })
+  await cameToFolder(mailbox, idOf, to, moved)
+  return items.map(({ id }) => id)
+}
+
+/** The store after messages left a folder: neither in it nor at a UID there. */
+export const leftFolder = async (mailbox: Mailbox, { folder, validity, items }: Located) => {
+  const { mail } = mailbox.store
+  await mail.setMailboxes(
     mailbox.accountId,
-    op === "move" ? [storeBox(place.folder), storeBox(to)] : [storeBox(to)],
-    new Map(ids.map((id) => [id, [to]])),
-    now,
+    [storeBox(folder)],
+    new Map(items.map(({ id }) => [id, []])),
+    mailbox.now(),
   )
-  if (op === "move") await mailbox.store.mail.forgetLocations(mailbox.accountId, place.folder, place.validity, uids)
-  if (moved.validity && moved.uids.size)
-    await mailbox.store.mail.setLocations(
+  const uids = items.map(({ uid }) => uid)
+  await mail.forgetLocations(mailbox.accountId, folder, validity, uids)
+}
+
+/** The store after messages came to a folder, with their UIDs there where the server gave them. */
+export const cameToFolder = async (
+  mailbox: Mailbox,
+  idOf: ReadonlyMap<number, string>,
+  folder: string,
+  { uids, validity }: Moved,
+) => {
+  const { mail } = mailbox.store
+  const inside = new Map([...idOf.values()].map((id) => [id, [folder]]))
+  await mail.setMailboxes(mailbox.accountId, [storeBox(folder)], inside, mailbox.now())
+  if (validity && uids.size)
+    await mail.setLocations(
       mailbox.accountId,
-      to,
-      moved.validity,
-      new Map([...byId(moved.uids, idOf)].map(([id, uid]) => [id, [uid]])),
+      folder,
+      validity,
+      new Map([...byId(uids, idOf)].map(([id, uid]) => [id, [uid]])),
     )
-  return ids
 }
 
 export const moveMessages = async (
@@ -371,7 +391,8 @@ export const moveMessages = async (
 
 /**
  * Moves the messages to Trash, which the provider empties in its own time; until then `messages restore` brings them
- * back. On Gmail each message's labels are kept in the record first. The store marks them deleted, as a sync would.
+ * back. On Gmail each message's labels are kept in the record first. The store marks an email deleted, as a sync would,
+ * once its last copy went; until then it stays live in the folders that still hold it.
  */
 export const trashMessages = async (
   changer: Changer,
@@ -382,16 +403,27 @@ export const trashMessages = async (
   const { mailbox } = changer
   const changed: string[] = []
   const kept: Record<string, number> = {}
+  const copies = new Map<string, number>()
+  const keeping = new Set<string>()
+  const read: { place: Located; states: Awaited<ReturnType<typeof statesOf>> }[] = []
+  // Every copy is read before the first goes: a reason to keep one copy keeps the email.
   for (const place of located) {
     const states = await statesOf(mailbox, place)
+    read.push({ place, states })
+    for (const { id, uid } of place.items) {
+      const state = states.get(uid)
+      if (!state) continue
+      copies.set(id, (copies.get(id) ?? 0) + 1)
+      const reason = keeping.has(id) ? undefined : keep(id, state)
+      if (reason === undefined) continue
+      keeping.add(id)
+      kept[reason] = (kept[reason] ?? 0) + 1
+    }
+  }
+  for (const { place, states } of read) {
     const items = place.items.flatMap((item) => {
       const state = states.get(item.uid)
-      if (!state) return []
-      const reason = keep(item.id, state)
-      if (reason !== undefined) {
-        kept[reason] = (kept[reason] ?? 0) + 1
-        return []
-      }
+      if (!state || keeping.has(item.id)) return []
       return [
         {
           ...item,
@@ -416,9 +448,12 @@ export const trashMessages = async (
         ...(done.validity ? { validity: done.validity } : {}),
       }),
     )
-    const ids = items.map(({ id }) => id)
-    await mailbox.store.mail.markDeleted(mailbox.accountId, ids, mailbox.now())
-    for (const id of ids) changed.push(id)
+    for (const { id } of items) copies.set(id, (copies.get(id) ?? 1) - 1)
+    const left = items.filter(({ id }) => copies.get(id))
+    const gone = items.flatMap(({ id }) => (copies.get(id) ? [] : [id]))
+    if (left.length) await leftFolder(mailbox, { ...place, items: left })
+    await mailbox.store.mail.markDeleted(mailbox.accountId, gone, mailbox.now())
+    for (const id of gone) changed.push(id)
   }
   return { changed, kept }
 }

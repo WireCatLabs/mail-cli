@@ -128,7 +128,12 @@ export const googleAddress = async (accessToken: string, fetcher?: typeof fetch,
     throw new CliError("authentication_error", `Google refused the account lookup (HTTP ${response.status})`, {
       reason: "mail.google-account-refused",
     })
-  const info = v.safeParse(UserInfo, await response.json().catch(() => undefined))
+  const info = v.safeParse(
+    UserInfo,
+    await response.json().catch(() => {
+      // Not JSON: it holds no address, and that is refused below.
+    }),
+  )
   const email = info.success ? info.output.email : undefined
   if (!email || (info.success && info.output.email_verified === false))
     throw new CliError("authentication_error", "Google gave no verified address for this account", {

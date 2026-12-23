@@ -17,7 +17,7 @@ export const IDENTITY: AppIdentity = {
   // One call to the source reads 60 messages on 4 connections: 5 to 12 s on Yandex 360 (cli-testing, performance/mail).
   requestMs: 9_000,
   contentLanguages: ["ru", "en"],
-  errors: { reasons: REASONS },
+  errors: { reasons: REASONS, details: ["run_id", "writes"] },
 }
 
 // The bin hands this to wcatStart before the program loads, so it must not import the command tree; src/wcat.ts adds

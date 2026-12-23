@@ -126,6 +126,25 @@ Claims about our code cite the file. The imapflow notes were read in imapflow 2.
   [cli-core #3321](https://github.com/WireCatLabs/cli-core/issues/3321)). They go to cli-core as
   `MailAccount.addresses`: mail from one is outgoing, mail to one is owed. An alias joins its people to the owner, so
   it is in `OWNER_ONLY` like the mailbox settings. Gmail's `sendAs` list is not read: mail has no Gmail REST client, and an app-password account could not call it.
+- **A write counts only when the server confirmed it** (agent decision, 2026-12-23). imapflow answers a refused command
+  and a dropped line alike, with `false`. `src/mail/imap/writing.ts` turns both into errors and is all `writeIn` hands
+  to a write, so a new one cannot miss the check: a refusal is `mail.write-refused`, a dropped line `outcome_unknown`.
+  Without MOVE the copy and the removal are sent apart, so "copied, not removed" has its own reason,
+  `mail.move-half-done`. The store follows only a confirmed change. `drafts update` is the exception that answers
+  success: the new version is saved by then, and an error would invite the caller to save it twice.
+- **A saved draft is sent and changed as bytes, not rebuilt** (agent decision, 2026-12-23). `src/mail/saved-draft.ts`
+  edits only header lines: a rebuilt draft loses whatever the builder does not know (HTML, inline parts, an alias in
+  From, custom headers). The SMTP envelope still names the profile's address. A new text in `drafts update` is the one
+  change that replaces the body, HTML included, with a warning; the old version is in Trash.
+- **A send some recipients were refused in exits 0** (agent decision, 2026-12-23; WC-OUT-8). The sending commands
+  declare `partial`: a non-zero exit after the mail left would invite a second send to those who have it.
+- **After a change the store says what a full rescan would** (agent decision, 2026-12-23).
+  `src/store-follows.test.ts` compares the two after every move, copy, delete, restore and folder change, so a new
+  change that leaves the store behind fails there. A deletion is marked once the last copy of the email went.
+- **A restore names a sync instead of reading the mail itself** (agent decision, 2026-12-23). A deletion drops the text
+  from the store, and reading up to 5,000 emails again inside a restore could outlast its deadline; the sync resumes.
+- **An export file is named after its folder, with a number only on a clash** (agent decision, 2026-12-23). Escaping
+  every name would be reversible but would rename the files of every export made so far; the journal keeps the name.
 
 ## Open questions for the owner
 

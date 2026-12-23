@@ -113,7 +113,9 @@ export const smtpSubmit = (
         bounds.signal?.removeEventListener("abort", abort)
         try {
           connection.quit()
-        } catch {}
+        } catch {
+          // Already closed; the step before has its own result.
+        }
       }
       try {
         await settle<void>(connection, (finish) => connection.connect((error) => finish(error ?? null)))
@@ -150,7 +152,11 @@ export const smtpSubmit = (
     const { connection, done } = opened
     try {
       const info = await settle<SMTPConnection.SentMessageInfo>(connection, (finish) =>
-        connection.send({ from, to: [...recipients] }, Buffer.from(raw), finish),
+        connection.send(
+          { from, to: [...recipients], use8BitMime: raw.some((byte) => byte > 127) },
+          Buffer.from(raw),
+          finish,
+        ),
       )
       return { accepted: info?.accepted ?? [], rejected: info?.rejected ?? [] }
     } catch (raw) {

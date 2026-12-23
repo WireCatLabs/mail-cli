@@ -22,6 +22,8 @@ const ENTRIES: [reason: string, code: string, message: string][] = [
   ["mail.no-trash", "provider_unavailable", "the mailbox has no Trash folder this tool can find"],
   ["mail.no-all-mail", "provider_unavailable", "Gmail's All Mail folder is not listed"],
   ["mail.no-uidplus", "provider_unavailable", "the server cannot expunge single messages"],
+  ["mail.write-refused", "provider_unavailable", "the mail server refused the change"],
+  ["mail.move-half-done", "outcome_unknown", "the messages were copied, and may still be in the old folder too"],
   ["mail.copy-not-undoable", "provider_unavailable", "the server gave no UIDs for the copies"],
   ["mail.folder-not-empty", "validation_error", "the folder still holds mail"],
   ["mail.run-unknown", "not_found", "no change run has this id for this mailbox"],
@@ -29,6 +31,7 @@ const ENTRIES: [reason: string, code: string, message: string][] = [
   ["mail.archive-unverified", "validation_error", "no store backup under 8 days old is recorded"],
   ["mail.cleanup-scheduled", "permission_error", "messages delete --rules does not run from a schedule"],
   ["mail.smtp-login-refused", "authentication_error", "the submission server refused the login"],
+  ["mail.recipient-refused", "provider_error", "the submission server refused some of the recipients"],
   ["mail.no-drafts", "provider_unavailable", "the mailbox has no Drafts folder this tool can find"],
   ["mail.draft-unknown", "not_found", "no draft has this id in the Drafts folder"],
   ["mail.gmail-objectid", "provider_error", "Gmail announces OBJECTID, which this build cannot read"],
@@ -47,6 +50,11 @@ const ENTRIES: [reason: string, code: string, message: string][] = [
   ["mail.unreadable", "invalid_response", "some emails could not be read"],
   ["mail.deletions-skipped", "outcome_unknown", "deletions on the server were not checked this run"],
   ["mail.rules-unreadable", "configuration_error", "some stored rules could not be read"],
+  [
+    "mail.export-not-located",
+    "outcome_unknown",
+    "the store does not know where some matching emails are on the server",
+  ],
   ["mail.export-unreadable", "outcome_unknown", "some emails could not be read for the export"],
 ]
 

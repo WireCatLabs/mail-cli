@@ -13,11 +13,13 @@ import {
   type Action,
   answerChange,
   checkBulk,
+  emailsIn,
   givenArgs,
   mailChange,
   type Opened,
   organising,
   type Planned,
+  restoreHint,
   type Selection,
   selection,
   stringsOf,
@@ -52,7 +54,7 @@ const organiseAction = (
         everywhere: plan.everywhere === true,
         ...(plan.destructive ? { trash: await trashOf(opened.mailbox) } : {}),
       })
-      const count = located.located.reduce((sum, { items }) => sum + items.length, 0)
+      const count = emailsIn(located)
       const bulk = options.filter !== undefined || count > BULK
       const preview = options.dryRun === true || ((bulk || plan.destructive === true) && !yesOf(this))
       const planned: Planned = { action: plan.name, selected, located, ...(plan.to ? { to: plan.to } : {}) }
@@ -61,12 +63,10 @@ const organiseAction = (
       if (bulk) await checkBulk(opened.guard, count)
       const log = opened.log(action)
       const changer = new Changer(opened.mailbox, opened.guard, log, key, action)
-      try {
-        const changed = await plan.change(changer, located.located)
-        answerChange(this, opened, planned, { run: log.run.id, changed, writes: changer.writes }, given)
-      } finally {
-        log.end(Date.now())
-      }
+      const changed = await opened.changing(log, changer, restoreHint(opened, log.run.id), () =>
+        plan.change(changer, located.located),
+      )
+      answerChange(this, opened, planned, { run: log.run.id, changed, writes: changer.writes }, given)
     })
   }
 
@@ -279,8 +279,9 @@ backup is under 8 days old, and a first run moves at most 100, to check by hand.
             ...(options.filter === undefined ? {} : { filter: options.filter }),
             ...(options.limit === undefined ? {} : { limit: options.limit }),
           })
-        const located = await locate(mailbox, selected.ids, { trash })
-        const count = located.located.reduce((sum, { items }) => sum + items.length, 0)
+        // A Gmail message is one with many labels; elsewhere each folder holds its own copy, and each has to go.
+        const located = await locate(mailbox, selected.ids, { trash, everywhere: !mailbox.organise.labels })
+        const count = emailsIn(located)
         const planned: Planned = {
           action: options.rules ? "delete by rules" : "delete",
           selected,
@@ -311,17 +312,10 @@ backup is under 8 days old, and a first run moves at most 100, to check by hand.
           ...(mailbox.organise.labels ? { restorableUntil: new Date(Date.now() + 30 * 86_400_000).toISOString() } : {}),
         })
         const changer = new Changer(mailbox, opened.guard, log, "messages.delete", "message-delete")
-        try {
-          const { changed, kept } = await trashMessages(
-            changer,
-            located.located,
-            trash,
-            options.rules ? keptNow(rulesOf) : undefined,
-          )
-          answer({ run: log.run.id, changed, kept, writes: changer.writes })
-        } finally {
-          log.end(Date.now())
-        }
+        const { changed, kept } = await opened.changing(log, changer, restoreHint(opened, log.run.id), () =>
+          trashMessages(changer, located.located, trash, options.rules ? keptNow(rulesOf) : undefined),
+        )
+        answer({ run: log.run.id, changed, kept, writes: changer.writes })
       })
     })
 

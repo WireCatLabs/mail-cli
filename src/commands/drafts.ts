@@ -30,16 +30,9 @@ import {
   replyPeople,
   replySubject,
 } from "../mail/compose.js"
-import {
-  type Changes,
-  DRAFT_FLAGS,
-  draftIdOf,
-  draftsFolderOf,
-  findDraft,
-  listDrafts,
-  nextVersion,
-} from "../mail/drafts.js"
+import { type Changes, DRAFT_FLAGS, draftIdOf, draftsFolderOf, findDraft, listDrafts } from "../mail/drafts.js"
 import { trashOf } from "../mail/organise.js"
+import { nextVersion } from "../mail/saved-draft.js"
 import { fetchOriginal } from "../mail/send.js"
 import { repeatable } from "./context.js"
 import { draftSendCommand } from "./drafts-send.js"
@@ -268,14 +261,23 @@ const saveDraft = async (
   const { done: stored, operationId } = await guarded(opened, `drafts.${action}`, async () => {
     const saved = await writes.append(folder, raw, DRAFT_FLAGS)
     // The new version is in place before the old one goes, so a failure in between leaves two drafts, never none.
-    if (replacing && trash) await writes.move(folder, replacing.validity, [replacing.uid], trash)
-    return saved
+    if (!replacing || !trash) return { saved }
+    // The new version is saved by now, so a failed clean-up is told in the answer; an error would invite a second one.
+    const left = await writes.move(folder, replacing.validity, [replacing.uid], trash).then(
+      () => false,
+      () => true,
+    )
+    return { saved, left }
   })
+  const kept = `the new version is saved; the old one could not be moved to ${trash} and may still be in ${folder}`
+  if (stored.left) outputFor(command).renderer.warn(kept)
   answer(command, opened, {
     action,
     applied: true,
-    uid: stored.uid ?? null,
-    ...(replacing && trash ? { replaced_uid: replacing.uid, old_version_in: trash } : {}),
+    uid: stored.saved.uid ?? null,
+    ...(replacing ? { replaced_uid: replacing.uid } : {}),
+    ...(stored.left === false && trash ? { old_version_in: trash } : {}),
+    ...(stored.left ? { hint: kept } : {}),
     ...shown,
     operation_id: operationId,
   })
@@ -298,7 +300,8 @@ const updateCommand = () =>
     .summary("change a draft: what is given replaces it, the rest stays")
     .description(
       "replace a draft with a new version under the same id: each given field replaces the old one (a --to list " +
-        "replaces the whole To), the rest, the thread and the attachments stay; the old version goes to Trash",
+        "replaces the whole To), the rest, the thread and the attachments stay, and so does the formatting unless a new " +
+        "text is given, which is plain; the old version goes to Trash",
     )
     .argument("<draft>", "the draft's id, as drafts list shows it")
     .argument("[text]", "the new text; - reads it from stdin")
@@ -317,11 +320,13 @@ const updateCommand = () =>
         }
         if (Object.keys(fields).length === 0)
           throw new CliError("validation_error", "give what changes: the text, --to, --cc, --bcc or --subject")
+        if (body !== undefined && found.read.html)
+          outputFor(this).renderer.warn("the new text is plain: the draft's formatting goes with its old text")
         await saveDraft(
           this,
           opened,
           "update",
-          nextVersion(found.read, fields, ownAddress(opened)),
+          await nextVersion(found.read, fields, ownAddress(opened)),
           options.dryRun === true,
           { uid: found.uid, validity: found.validity },
         )

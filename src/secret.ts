@@ -73,12 +73,15 @@ export const passwordStore = ({ env, profile, keyring = systemKeyring, himalaya 
         return false
       }
     },
+    /**
+     * False when no password was stored. A keyring that did not answer throws `credentials.unreachable`: the password
+     * may still be in it. The read passes over the environment's password, which would answer without the keyring.
+     */
     remove: (): boolean => {
-      try {
-        return credentials.remove(profile).length > 0
-      } catch {
-        return false
-      }
+      if (credentials.remove(profile).length > 0) return true
+      const { envVar: _, ...stored } = options
+      new Credentials(stored).read(profile)
+      return false
     },
   }
 }

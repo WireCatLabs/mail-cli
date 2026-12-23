@@ -33,7 +33,7 @@ import {
   replyPeople,
   replySubject,
 } from "../mail/compose.js"
-import { everyone, fetchOriginal, type Outgoing, othersOf, type Sending, sendOut } from "../mail/send.js"
+import { everyone, fetchOriginal, type Outgoing, othersOf, type Sending, type Sent, sendOut } from "../mail/send.js"
 import { DEFAULT_SYNC, providerFor } from "../providers.js"
 import { contextOf, repeatable } from "./context.js"
 import { foldersFor } from "./folders.js"
@@ -68,8 +68,11 @@ export const mailSend = v.looseObject({
   attachments: v.array(v.strictObject({ name: v.string(), bytes: v.number() })),
   text_chars: v.number(),
   html_chars: v.optional(v.number()),
+  html: v.optional(v.boolean()),
+  reply_to: v.optional(v.array(v.string())),
   accepted: v.optional(v.number()),
   rejected: v.optional(v.number()),
+  refused: v.optional(v.array(v.string())),
   sent_copy: v.optional(v.nullable(v.string())),
   stored: v.optional(v.boolean()),
   marked_original: v.optional(v.nullable(v.boolean())),
@@ -150,13 +153,16 @@ const summaryOf = (draft: Draft) => ({
   to: draft.to.map(shownPerson),
   cc: draft.cc.map(shownPerson),
   bcc: draft.bcc.map(shownPerson),
+  ...(draft.replyTo?.length ? { reply_to: draft.replyTo.map(shownPerson) } : {}),
   subject: draft.subject,
   attachments: [
     ...draft.files.map(({ name, bytes }) => ({ name, bytes })),
+    ...(draft.parts ?? []).map(({ name, bytes }) => ({ name, bytes: bytes.byteLength })),
     ...(draft.message ? [{ name: draft.message.name, bytes: draft.message.raw.byteLength }] : []),
   ],
   text_chars: draft.text.length,
   ...(draft.html === undefined ? {} : { html_chars: draft.html.length }),
+  ...(draft.savedHtml ? { html: true } : {}),
 })
 
 /** What the y/N question shows: everything that leaves, and the start of the text, so a yes is a yes to this mail. */
@@ -169,8 +175,10 @@ const summaryText = (draft: Draft) => {
     `  To:      ${summary.to.join(", ") || "-"}`,
     ...(summary.cc.length ? [`  Cc:      ${summary.cc.join(", ")}`] : []),
     ...(summary.bcc.length ? [`  Bcc:     ${summary.bcc.join(", ")}`] : []),
+    ...(summary.reply_to ? [`  Reply-To: ${summary.reply_to.join(", ")}`] : []),
     `  Subject: ${summary.subject}`,
     ...summary.attachments.map(({ name, bytes }) => `  Attach:  ${name} (${bytes} bytes)`),
+    ...(draft.savedHtml ? ["  Format:  HTML, as saved; below is its plain text"] : []),
     "  ----",
     ...lines.map((line) => `  ${line}`),
     ...(draft.text.split("\n").length > lines.length ? ["  …"] : []),
@@ -190,15 +198,27 @@ const showBeforeAsking = (command: Command, draft: Draft, key: string, owner: Re
   if (asks) outputFor(command).streams.diagnostic(summaryText(draft))
 }
 
-const answer = (command: Command, opened: Opened, draft: Draft, outcome: Record<string, unknown>) =>
+const REFUSED = { code: "provider_error" as const, reason: "mail.recipient-refused", source: "send" }
+
+const answer = (
+  command: Command,
+  opened: Opened,
+  draft: Draft,
+  outcome: Record<string, unknown>,
+  { accepted = 0, refused = [] }: Partial<Pick<Sent, "accepted" | "refused">> = {},
+) =>
   opened.answer(() =>
     renderAnswer(
       command,
       outputFor(command),
-      itemOf({ ...outcome, message_id: draft.messageId, ...summaryOf(draft) }),
+      itemOf(
+        { ...outcome, message_id: draft.messageId, ...summaryOf(draft) },
+        refused.length ? { meta: { complete: false, issues: [REFUSED] } } : {},
+      ),
       () =>
         outcome.sent
-          ? `sent to ${everyone(draft).length} ${everyone(draft).length === 1 ? "recipient" : "recipients"}: ${draft.subject}\n`
+          ? `sent to ${accepted} ${accepted === 1 ? "recipient" : "recipients"}: ${draft.subject}\n` +
+            (refused.length ? `not sent to ${refused.join(", ")}: the server refused the address\n` : "")
           : `${String(outcome.hint ?? "not sent")}\n`,
     ),
   )
@@ -212,12 +232,12 @@ export const go = async (
   opened: Opened,
   outgoing: Outgoing,
   dryRun: boolean,
-  after?: () => Promise<Record<string, unknown>>,
+  after?: (sent: Sent) => Promise<Record<string, unknown>>,
 ) => {
   const { draft } = outgoing
   if (everyone(draft).length === 0)
     throw new CliError("validation_error", "the message has nobody to go to; give --to", { param: "to" })
-  if (forgotAttachment(draft.text, draft.files.length > 0 || draft.message !== undefined))
+  if (forgotAttachment(draft.text, draft.files.length > 0 || !!draft.parts?.length || draft.message !== undefined))
     outputFor(command).renderer.warn("the text speaks of an attachment, and nothing is attached (--file)")
   if (dryRun) {
     answer(command, opened, draft, {
@@ -231,21 +251,28 @@ export const go = async (
   showBeforeAsking(command, draft, outgoing.key, sending.owner)
   const sent = await sendOut(sending, outgoing)
   opened.sent(sent.operationId)
-  const more = (await after?.()) ?? {}
-  answer(command, opened, draft, {
-    sent: !sent.alreadySent,
-    already_sent: sent.alreadySent,
-    operation_id: sent.operationId,
-    accepted: sent.accepted,
-    rejected: sent.rejected,
-    sent_copy: sent.sentCopy,
-    stored: sent.stored,
-    marked_original: sent.markedOriginal,
-    ...(sent.alreadySent
-      ? { hint: "Sent already holds this message: it went the first time, and nothing was sent again" }
-      : {}),
-    ...more,
-  })
+  const more = (await after?.(sent)) ?? {}
+  answer(
+    command,
+    opened,
+    draft,
+    {
+      sent: !sent.alreadySent,
+      already_sent: sent.alreadySent,
+      operation_id: sent.operationId,
+      accepted: sent.accepted,
+      rejected: sent.refused.length,
+      ...(sent.refused.length ? { refused: sent.refused } : {}),
+      sent_copy: sent.sentCopy,
+      stored: sent.stored,
+      marked_original: sent.markedOriginal,
+      ...(sent.alreadySent
+        ? { hint: "Sent already holds this message: it went the first time, and nothing was sent again" }
+        : {}),
+      ...more,
+    },
+    sent,
+  )
   return sent
 }
 
@@ -351,6 +378,7 @@ export const sendCommand = (): Command =>
       recipients(
         annotate(new Command("send"), {
           effects: REMOTE_WRITE,
+          partial: true,
           examples: [
             `${IDENTITY.command} personal messages send --to ann@example.com --subject "Lunch" --html "<p>See you at <b>noon</b>.</p>"`,
             `${IDENTITY.command} personal messages send --reply-to 'msg:email/me%40example.com/thread-1/1001' "Thanks, done."`,
@@ -420,6 +448,7 @@ export const forwardCommand = (): Command =>
       recipients(
         annotate(new Command("forward"), {
           effects: REMOTE_WRITE,
+          partial: true,
           examples: [
             `${IDENTITY.command} personal messages forward 'msg:email/me%40example.com/thread-1/1001' --to bob@example.com`,
             `${IDENTITY.command} personal messages forward 'msg:email/me%40example.com/thread-1/1001' --to bob@example.com "FYI"`,

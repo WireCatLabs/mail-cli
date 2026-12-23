@@ -4,10 +4,13 @@ import { answerEntity, answerLocally, itemOf, outputFor, REMOTE_WRITE } from "@w
 import { Command } from "commander"
 import * as v from "valibot"
 import { IDENTITY } from "../identity.js"
-import { readRun } from "../mail/changes.js"
+import { appendEnd, readRun } from "../mail/changes.js"
 import { Changer } from "../mail/organise.js"
 import { restoreRun } from "../mail/restore.js"
 import { organising, writeSchema, yesOf } from "./organising.js"
+
+/** A day of margin: a date alone starts at local midnight, and the server's own date may be in another zone. */
+const dayBefore = (time: number) => new Date(time - 86_400_000).toISOString().slice(0, 10)
 
 const mailRestore = v.looseObject({
   run_id: v.nullable(v.string()),
@@ -49,13 +52,14 @@ export const restoreCommand = (): Command =>
       "after",
       `
 The runs of memo's old cleanup command restore here too, by their id. Mail Gmail has emptied from Trash (30 days) cannot come back.
-Envelopes come back to search at once; mail with text is saved again by the next sync.`,
+Envelopes come back to search at once; mail with text by the sync the answer names.`,
     )
     .action(async function (this: Command, options: { run: string; write?: string; dryRun?: boolean }) {
       await organising(this, async (opened) => {
         const found = readRun(opened.env, opened.mailbox.key.account, options.run)
         const apply = options.dryRun !== true && yesOf(this)
         const log = apply ? opened.log("message-restore") : undefined
+        const again = `${IDENTITY.command} ${opened.profile} messages restore --run ${options.run} --yes puts back the rest`
         const changer = new Changer(
           opened.mailbox,
           opened.guard,
@@ -63,17 +67,22 @@ Envelopes come back to search at once; mail with text is saved again by the next
           "messages.restore",
           "message-restore",
         )
-        try {
+        await opened.changing(log, changer, again, async () => {
           const plan = await restoreRun(changer, found.run, found.path, apply, options.write)
+          if (apply && options.write === undefined) appendEnd(found.path, Date.now())
           const next: NextStep[] = apply
-            ? plan.restored > 0
+            ? plan.unsaved
               ? [
                   {
                     kind: "command",
                     step: "mail.sync",
                     command: "sync",
-                    args: {},
-                    why: "mail with text comes back to search when sync saves it again",
+                    args: {
+                      ...(plan.unsaved.since === null ? {} : { since_time: dayBefore(plan.unsaved.since) }),
+                      // On Gmail mail is read from All Mail, wherever it went.
+                      ...(opened.mailbox.organise.labels ? {} : { folder: plan.unsaved.folders }),
+                    },
+                    why: "mail with text comes back to search when this sync saves it again",
                     safe_to_auto_execute: true,
                   },
                 ]
@@ -112,8 +121,6 @@ Envelopes come back to search at once; mail with text is saved again by the next
               ),
             ),
           )
-        } finally {
-          log?.end(Date.now())
-        }
+        })
       })
     })

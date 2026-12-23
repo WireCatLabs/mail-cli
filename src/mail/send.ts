@@ -191,7 +191,8 @@ export interface Sent {
   messageId: string
   alreadySent: boolean
   accepted: number
-  rejected: number
+  /** The addresses the submission server refused while it took the message for the others. */
+  refused: string[]
   sentCopy: SentCopy | null
   stored: boolean
   markedOriginal: boolean | null
@@ -213,10 +214,11 @@ export const sendOut = async (sending: Sending, outgoing: Outgoing): Promise<Sen
     operationId,
     sendId: operationId,
     length: draft.text.length,
-    ...(draft.files.length || draft.message
+    ...(draft.files.length || draft.parts?.length || draft.message
       ? {
           attachments: [
             ...draft.files.map(({ bytes }) => ({ kind: "file" as const, bytes })),
+            ...(draft.parts ?? []).map(({ bytes }) => ({ kind: "file" as const, bytes: bytes.byteLength })),
             ...(draft.message ? [{ kind: "file" as const, bytes: draft.message.raw.byteLength }] : []),
           ],
         }
@@ -250,7 +252,7 @@ export const sendOut = async (sending: Sending, outgoing: Outgoing): Promise<Sen
       messageId: draft.messageId,
       alreadySent: true,
       accepted: 0,
-      rejected: 0,
+      refused: [],
       sentCopy: "found",
       stored: false,
       markedOriginal: null,
@@ -268,8 +270,14 @@ export const sendOut = async (sending: Sending, outgoing: Outgoing): Promise<Sen
   const submitted: Submitted = await guardedWrite(
     sending.guard,
     attempt,
-    () => submit.send({ from: draft.from.address, recipients: recipients.map(({ address }) => address), raw }),
-    () => ({}),
+    () =>
+      submit.send({
+        // The envelope names the mailbox that signed in; a saved draft's From may be an alias.
+        from: sending.mailbox.key.account,
+        recipients: recipients.map(({ address }) => address),
+        raw,
+      }),
+    ({ accepted }) => ({ count: accepted.length }),
     async () => {
       const at = await pacer.reserve()
       const now = clock.now()
@@ -286,7 +294,7 @@ export const sendOut = async (sending: Sending, outgoing: Outgoing): Promise<Sen
     messageId: draft.messageId,
     alreadySent: false,
     accepted: submitted.accepted.length,
-    rejected: submitted.rejected.length,
+    refused: submitted.rejected,
     sentCopy,
     stored,
     markedOriginal,

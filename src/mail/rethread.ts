@@ -1,5 +1,5 @@
-import { CliError } from "@wirecat/cli-base"
 import type { AccountKey, MessageStore } from "@wirecat/cli-core"
+import { storedAccountOf } from "../store.js"
 import type { MailBackend } from "./backend.js"
 
 export interface Rethreaded {
@@ -22,10 +22,7 @@ export const rethreadStored = async (
   mayGoOn: () => boolean,
 ): Promise<Rethreaded> => {
   // A locked or broken store must fail the rescan, not report it done.
-  const account = await store.accounts.storedAccount(key).catch((error: unknown) => {
-    if (error instanceof CliError && error.code === "not_found") return null
-    throw error
-  })
+  const account = await storedAccountOf(store, key)
   if (account === null || backend.search === undefined) return { moved: 0, complete: true }
   let moved = 0
   for (const folder of folders) {

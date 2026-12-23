@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import type { MailEnvironment } from "./commands/context.js"
 import type { MailCredential, MailEndpoint, RunBounds } from "./mail/backend.js"
 import { imapBackend } from "./mail/imap/index.js"
-import { run } from "./program.js"
+import { createProgram, run } from "./program.js"
 import { type FakeFolder, type FakeImap, startFakeImap } from "./testing/fake-imap.js"
 import { ADDRESS, harness, OLD, raw } from "./testing/mailbox.js"
 
@@ -272,5 +272,56 @@ describe("account inspect", () => {
     expect(aged.code, aged.err).toBe(0)
     expect(asked).toContain("https://rdap.registry.example/domain/shop.example")
     expect(JSON.parse(aged.out).item.domain_lookups).toEqual({ looked: 1, failed: 0 })
+  })
+
+  it("counts the mail whose headers the server refuses, and is not complete", async () => {
+    const { mail } = await harness({ folders, brokenHeaders: [2] })
+    const answer = await mail(["ya", "account", "inspect", "--json"])
+    expect(answer.code, answer.err).toBe(0)
+    const { item, meta } = JSON.parse(answer.out)
+    expect(item).toMatchObject({ emails: 2, unreadable: 1 })
+    expect(meta).toMatchObject({ complete: false, issues: [{ reason: "mail.unreadable" }] })
+    expect(answer.err).toContain("headers of 1 emails")
+  })
+
+  it("shows the groups when the list of registries does not answer", async () => {
+    const { mail } = await harness({ folders })
+    const rdap = (async () => {
+      throw new Error("down")
+    }) as unknown as typeof globalThis.fetch
+    const answer = await mail(["ya", "account", "inspect", "--domain-age", "--json"], { rdap })
+    expect(answer.code, answer.err).toBe(0)
+    const { item } = JSON.parse(answer.out)
+    expect(item).toMatchObject({ emails: 3, groups: 2, domain_lookups: { looked: 0 } })
+    expect(item.domain_lookups.failed).toBeGreaterThan(0)
+    expect(answer.err).toContain("could not be looked up")
+  })
+})
+
+describe("the next step of a sync that --max-messages stopped", () => {
+  it("keeps every option of the command but the two it leaves out by name", async () => {
+    const inbox: FakeFolder = { name: "INBOX", messages: [] }
+    const { mail } = await harness({ folders: [inbox] })
+    for (const uid of [1, 2, 3])
+      inbox.messages.push({ uid, raw: raw(`n${uid}`, `N ${uid}`, "Text"), flags: [], date: OLD })
+    const given = ["--since-time", "2026-01-01", "--max-messages", "1", "--max-pages", "9", "--folder", "INBOX"]
+    const answer = await mail([
+      "ya",
+      "sync",
+      ...given,
+      "--no-attachments",
+      "--max-attachment-mb",
+      "5",
+      "--timeout",
+      "2m",
+      "--json",
+    ])
+    const { args } = JSON.parse(answer.out).next[0]
+    expect(args).toMatchObject({ attachments: false, max_attachment_mb: 5 })
+    const sync = createProgram().commands.find((command) => command.name() === "sync")
+    const names = new Set(sync?.options.map((option) => option.name().replace(/^no-/, "").replaceAll("-", "_")))
+    // A query sync takes no other option, and a rescan goes on without --rescan.
+    for (const left of ["query", "rescan"]) expect(names.delete(left)).toBe(true)
+    expect(Object.keys(args).sort()).toEqual([...names, "timeout"].sort())
   })
 })

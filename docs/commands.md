@@ -158,7 +158,7 @@ mail account inspect [options]
 | `--folder <folder>` | a folder to read; repeat it for more (default: the profile's folders, else INBOX and Sent; All Mail on Gmail). Default: ``. |
 | `--domain-age` | ask each shown sender domain's registry when it was registered (RDAP); tells each registry its domain. |
 
-**Returns:** mail account inspect — address, folders, emails, bytes, sent, without_headers, groups, items, and 3 more; every field: mail commands info account inspect
+**Returns:** mail account inspect — address, folders, emails, bytes, sent, without_headers, unreadable, groups, and 4 more; every field: mail commands info account inspect
 
 **Example:** `mail gm account inspect`, `mail gm account inspect --since-time 2025-01-01 --limit 20 --domain-age`
 
@@ -560,11 +560,11 @@ mail messages export [query] [options]
 | `--output-dir <dir>` | the folder to write the export into (not one file); made private if it does not exist. |
 | `--folder <folder>` | only mail filed in this folder; repeat it for more (default: the folders sync reads). Default: ``. |
 | `--max-messages <n>` | write at most this many messages in this run, newest first. |
-| `--max-pages <pages>` | at most this many requests to the mail server in this run; as many as fit the deadline if not given. |
+| `--max-pages <pages>` | read messages in at most this many requests to the mail server; as many as fit the deadline if not given. |
 | `--resume` | go on with the export already in the folder, skipping what it holds. |
 | `--replace` | write into a folder that has something in it, over files of the same name. |
 
-**Returns:** mail export — address, format, destination, folders, state, matched, exported, already_exported, and 5 more; every field: mail commands info messages export
+**Returns:** mail export — address, format, destination, folders, state, matched, exported, already_exported, and 7 more; every field: mail commands info messages export
 
 **Example:** `mail personal messages export 'from:ann@example.com' --output-dir ~/mail-backup`, `mail personal messages export --folder INBOX --format maildir --output-dir ~/Maildir`, `mail personal messages export 'date>30d' --max-messages 500 --output-dir ~/mail-backup --resume`
 
@@ -848,7 +848,7 @@ mail messages send [text] [options]
 | `--reply-all` | with --reply-to, also to everyone the original went to, except you. |
 | `--html` | the text is HTML; the plain-text alternative is made from it. |
 
-**Returns:** mail send — sent, operation_id, message_id, from, to, cc, bcc, subject, and 11 more; every field: mail commands info messages send
+**Returns:** mail send — sent, operation_id, message_id, from, to, cc, bcc, subject, and 14 more; every field: mail commands info messages send
 
 **Example:** `mail personal messages send --to ann@example.com --subject "Lunch" --html "<p>See you at <b>noon</b>.</p>"`, `mail personal messages send --reply-to 'msg:email/me%40example.com/thread-1/1001' "Thanks, done."`, `mail personal messages send --to ann@example.com --subject Report --file ./report.pdf "The report."`
 
@@ -879,7 +879,7 @@ mail messages forward <message> [text] [options]
 | `--dry-run` | build the message and show what would go; send nothing. |
 | `--subject <text>` | the subject instead of the original's with Fwd:. |
 
-**Returns:** mail send — sent, operation_id, message_id, from, to, cc, bcc, subject, and 11 more; every field: mail commands info messages forward
+**Returns:** mail send — sent, operation_id, message_id, from, to, cc, bcc, subject, and 14 more; every field: mail commands info messages forward
 
 **Example:** `mail personal messages forward 'msg:email/me%40example.com/thread-1/1001' --to bob@example.com`, `mail personal messages forward 'msg:email/me%40example.com/thread-1/1001' --to bob@example.com "FYI"`
 
@@ -1081,7 +1081,7 @@ mail drafts create [text] [options]
 
 ### `mail drafts update`
 
-replace a draft with a new version under the same id: each given field replaces the old one (a --to list replaces the whole To), the rest, the thread and the attachments stay; the old version goes to Trash
+replace a draft with a new version under the same id: each given field replaces the old one (a --to list replaces the whole To), the rest, the thread and the attachments stay, and so does the formatting unless a new text is given, which is plain; the old version goes to Trash
 
 **Changes something in the service.**
 
@@ -1131,7 +1131,7 @@ mail drafts delete <draft> [options]
 
 ### `mail drafts send`
 
-send a draft as it is saved, over SMTP, as messages send does: mail to anyone but you asks first (permissions.messages.send.others); once it went, the draft leaves the Drafts folder
+send a draft as it is saved, HTML, From and Reply-To included, over SMTP: mail to anyone but you asks first (permissions.messages.send.others); once it went, the draft leaves the Drafts folder
 
 **Changes something in the service.**
 
@@ -1149,7 +1149,7 @@ mail drafts send <draft> [options]
 | `--yes` | answer the question before sending to anyone but you. |
 | `--dry-run` | show what would go; send nothing. |
 
-**Returns:** mail send — sent, operation_id, message_id, from, to, cc, bcc, subject, and 11 more; every field: mail commands info drafts send
+**Returns:** mail send — sent, operation_id, message_id, from, to, cc, bcc, subject, and 14 more; every field: mail commands info drafts send
 
 **Example:** `mail personal drafts send 5b0e1c2a@example.com`
 

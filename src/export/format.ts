@@ -38,7 +38,21 @@ export const mboxFile = (folder: string): string => `${folder.replace(unsafe, ".
  * `.Name` directory beside it, with `.` between levels.
  */
 export const maildirDir = (folder: string): string =>
-  folder.toUpperCase() === "INBOX" ? "" : `.${folder.replace(unsafe, ".").replace(/^\.+/, "")}`
+  folder.toUpperCase() === "INBOX" ? "" : `.${folder.replace(unsafe, ".").replace(/^\.+/, "") || "_"}`
+
+/**
+ * The folder's file or directory in the export. Two folders can map to one name (`A/B` and `A.B`, or `Work` and
+ * `work` on a disk that ignores case), so one that is taken gets a number: `A.B (2).mbox`.
+ */
+export const placeOf = (format: ExportFormat, folder: string, taken: Iterable<string>): string => {
+  const plain = format === "mbox" ? mboxFile(folder) : maildirDir(folder)
+  const used = new Set([...taken].map((name) => name.toLowerCase()))
+  const extension = format === "mbox" ? ".mbox" : ""
+  let name = plain
+  for (let n = 2; used.has(name.toLowerCase()); n++)
+    name = `${plain.slice(0, plain.length - extension.length)} (${n})${extension}`
+  return name
+}
 
 /** Windows file names cannot hold a colon, so the info separator is a semicolon there, as mbsync's Windows builds use. */
 export const INFO_SEPARATOR = process.platform === "win32" ? ";" : ":"
